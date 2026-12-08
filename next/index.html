@@ -307,6 +307,44 @@ td:last-child{font-weight:600}
 .dur-val .n{font-size:44px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .dur-val input.n{width:120px;max-width:100%;display:inline-block;border:0;background:transparent;padding:0;min-height:0;text-align:right;color:var(--ink);line-height:1;border-bottom:1.5px dashed var(--line-strong);border-radius:0;-moz-appearance:textfield}
 .dur-val input.n::-webkit-outer-spin-button,.dur-val input.n::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+/* log a day or a week: the choice at the top of the sheet, and one card per session */
+.log-mode{display:flex;margin-top:8px}
+.log-mode button{flex:1}
+/* the two forms are laid out like the sheet body they sit in */
+#logOne,#logMulti{display:flex;flex-direction:column;gap:14px}
+#msRows{display:flex;flex-direction:column;gap:10px}
+#msRows:empty{display:none}
+.ms-count{padding-bottom:12px}
+.ms-row{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px 14px;display:flex;flex-direction:column;gap:8px}
+.ms-row-h{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:500;color:var(--ink-2);min-height:32px}
+.ms-x{width:32px;height:32px;border-radius:50%;background:var(--bg);color:var(--ink-2);font-size:19px;line-height:1;flex-shrink:0}
+.ms-row-3{display:grid;grid-template-columns:104px 1fr;gap:8px}
+.ms-min{position:relative;display:block}
+.ms-min input{padding-right:42px;font-variant-numeric:tabular-nums}
+.ms-min small{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--ink-3);pointer-events:none}
+.ms-min input::-webkit-outer-spin-button,.ms-min input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.ms-min input{-moz-appearance:textfield}
+.ms-add{margin:0}
+.ms-total{font-size:14px;color:var(--ink-2);text-align:center;margin:0;font-variant-numeric:tabular-nums}
+.ms-total:empty{display:none}
+.ms-week{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px}
+.ms-nav{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line-strong);color:var(--brand-2);display:inline-flex;align-items:center;justify-content:center}
+.ms-nav svg{width:20px;height:20px}
+.ms-nav:disabled{opacity:.35}
+.ms-week-l{text-align:center;font-size:16px;font-weight:600}
+.ms-week-l small{display:block;font-size:12.5px;font-weight:400;color:var(--ink-2);margin-top:2px}
+.ms-day{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px}
+.ms-day .day-head{border-top:0;min-height:52px;font-size:15px}
+.ms-day .day-head .cnt{font-size:12.5px;text-align:right}
+.ms-day .day-head .cnt b{color:var(--brand-2);font-weight:600}
+.ms-day-body{padding:0 0 14px;display:flex;flex-direction:column;gap:10px}
+.ms-day-body .ms-row{background:var(--bg);border-color:var(--line)}
+.ms-logged{font-size:13.5px;color:var(--ink-2);padding:2px 0 2px;line-height:1.5}
+.ms-logged b{display:block;font-size:12px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.ms-locked{font-size:13.5px;color:var(--ink-2);margin:0}
+/* the list of weeks, grouped by month */
+.wk-month{padding:14px 0 4px;font-size:12px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.wk-month:first-child{padding-top:4px}
 .more-dates{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .more-dates:empty{margin-top:0}
 .more-dates div{display:flex;gap:8px;align-items:center}
@@ -771,6 +809,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   <div class="sheet-body wrap">
     <p class="notice" id="logLocked" hidden style="margin-bottom:0"></p>
     <p class="notice" id="logPendingDel" hidden style="margin-bottom:0"></p>
+    <div class="seg lg log-mode" id="logMode" role="group" aria-label="What to log">
+      <button type="button" data-mode="one" aria-pressed="true">One session</button>
+      <button type="button" data-mode="day" aria-pressed="false">A day</button>
+      <button type="button" data-mode="week" aria-pressed="false">A week</button>
+    </div>
+    <div id="logOne">
     <fieldset class="f"><legend>Type of hours</legend>
       <div class="group" id="catList" role="radiogroup"></div>
       <div class="other-box" id="otherBox" hidden>
@@ -825,6 +869,44 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <button class="primary" id="logSave">Save entry</button>
     <button class="danger" id="logDelete" hidden>Delete entry</button>
     <button class="danger" id="logRequestDelete" hidden>Request deletion</button>
+    </div>
+    <!-- several sessions at once: all of one day, or a week day by day -->
+    <div id="logMulti" hidden>
+      <p class="notice" id="msNotice" hidden></p>
+      <fieldset class="f" id="msDayField"><legend>Date</legend>
+        <div class="group fields">
+          <div class="chips" id="msDateQuick" style="padding-top:0"></div>
+          <input type="date" id="msDate" aria-label="Date of the sessions">
+        </div>
+      </fieldset>
+      <fieldset class="f" id="msWeekField"><legend>Week</legend>
+        <div class="group fields">
+          <div class="ms-week">
+            <button type="button" class="ms-nav" id="msPrevWeek" aria-label="Earlier week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <div class="ms-week-l" id="msWeekLabel"></div>
+            <button type="button" class="ms-nav" id="msNextWeek" aria-label="Later week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset class="f"><legend>Supervisor</legend>
+        <div class="group fields stack-fields">
+          <select id="msSup" aria-label="Supervisor"></select>
+          <select id="msSite" aria-label="Site" hidden></select>
+        </div>
+      </fieldset>
+      <fieldset class="f" id="msCountField"><legend>How many sessions</legend>
+        <div class="group">
+          <div class="dur ms-count">
+            <button type="button" class="step" id="msLess" aria-label="One session fewer">&minus;</button>
+            <div class="dur-val"><span class="n" id="msCount">3</span><small id="msCountWord">sessions</small></div>
+            <button type="button" class="step" id="msMore" aria-label="One more session">+</button>
+          </div>
+        </div>
+      </fieldset>
+      <div id="msRows"></div>
+      <p class="ms-total" id="msTotal"></p>
+      <button class="primary" id="msSave">Save entries</button>
+    </div>
   </div>
 </div>
 
@@ -1938,6 +2020,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('logDelete').hidden = !entry; disarmDelete();
     $('logHistory').hidden = !entry || !signedIn();
     $('addDate').hidden = !!entry; $('addDateHint').hidden = !!entry;
+    /* a new entry can be one session, a day or a week; an existing entry is edited on its own */
+    multi = null; $('logMode').hidden = !!entry; showLogMode('one');
     $('clientInput').value = form.client; $('noteInput').value = form.note; $('dateInput').value = form.date; $('otherName').value = ''; $('supNewName').value = ''; $('supNewCred').value = '';
     renderForm(); openSheet('sheet-log');
   }
@@ -2090,6 +2174,206 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   });
   $('logHistory').addEventListener('click', function () { if (form && form.id) openHistory(entryUuid(form.id)); });
   $('btnLog').addEventListener('click', function () { openLog(null); });
+
+  /* ---------- log a day or a week ---------- */
+  /* The same sheet takes several sessions at once: all of one day, or a week day by day. Each session
+     is saved as an ordinary entry, so totals, weekly logs, sign-off and reports see no difference. */
+  var multi = null;
+  var MAX_ROWS = 20;
+  function blankRow(like) {
+    if (like) return { cat: like.cat, sub: like.sub, minutes: like.minutes, modality: like.modality, client: '' };
+    return { cat: cat('direct') ? 'direct' : (state.categories[0] || {}).id || '', sub: '', minutes: 50, modality: 'in_person', client: '' };
+  }
+  function showLogMode(mode) {
+    var one = mode === 'one';
+    Array.prototype.forEach.call($('logMode').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === mode)); });
+    $('logOne').hidden = !one; $('logMulti').hidden = one;
+    if (one) return;
+    $('logLocked').hidden = true; $('logPendingDel').hidden = true;
+    if (!multi) {
+      multi = { mode: mode, date: form.date, sup: supervisor(form.sup) ? form.sup : ((currentSupervisor() || {}).id || ''), site: '', sitePicked: false,
+        rows: [blankRow(), blankRow(), blankRow()], weekOf: iso(todayDate()), days: {}, open: {} };
+      multi.open[multi.weekOf] = true;
+    }
+    multi.mode = mode;
+    renderMulti();
+  }
+  $('logMode').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-mode]'); if (!b) return;
+    showLogMode(b.dataset.mode);
+    if (b.dataset.mode === 'one') renderForm();
+  });
+
+  /* the week on screen starts on the day the connection with this supervisor uses, Monday without one */
+  function multiWeekStart() {
+    var c = connForDate(multi.sup, multi.weekOf);
+    return weekStartFor(multi.weekOf, c ? c.weekStartDow : 1);
+  }
+  function multiDays() { var ws = fromIso(multiWeekStart()), out = []; for (var i = 0; i < 7; i++) out.push(iso(addDays(ws, i))); return out; }
+  /* the rows being filled in for a day (the one list in day mode) */
+  function rowsFor(day) { if (multi.mode === 'day') return multi.rows; if (!multi.days[day]) multi.days[day] = []; return multi.days[day]; }
+  function newRowCount() {
+    if (multi.mode === 'day') return multi.rows.length;
+    return multiDays().reduce(function (n, d) { return n + (multi.days[d] || []).length; }, 0);
+  }
+  function newRowMinutes() {
+    var lists = multi.mode === 'day' ? [multi.rows] : multiDays().map(function (d) { return multi.days[d] || []; });
+    return lists.reduce(function (n, l) { return n + l.reduce(function (m, r) { return m + (isFinite(r.minutes) && r.minutes > 0 ? r.minutes : 0); }, 0); }, 0);
+  }
+  function lastFilledRow(day) {
+    var own = rowsFor(day); if (own.length) return own[own.length - 1];
+    if (multi.mode !== 'week') return null;
+    var found = null; multiDays().forEach(function (d) { var l = multi.days[d] || []; if (l.length) found = l[l.length - 1]; });
+    return found;
+  }
+  function entryLine(e) {
+    var c = cat(e.cat);
+    return esc((c ? c.name : 'Hours') + (e.sub ? ', ' + e.sub : '')) + ' \u00b7 ' + e.minutes + ' min' + (e.client ? ' \u00b7 ' + esc(e.client) : '');
+  }
+  function sessionRowHtml(r, day, i) {
+    var c = cat(r.cat), subs = c ? c.subs || [] : [];
+    var cats = state.categories.map(function (x) { return '<option value="' + x.id + '"' + (r.cat === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
+    var sub = subs.length ? '<select data-ms="sub" aria-label="Subcategory"><option value="">No subcategory</option>' +
+      subs.map(function (x) { return '<option value="' + esc(x) + '"' + (r.sub === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' : '';
+    var mods = '<option value=""' + (r.modality ? '' : ' selected') + '>No format</option>' + MODS.map(function (m) { return '<option value="' + m.id + '"' + (r.modality === m.id ? ' selected' : '') + '>' + m.label + '</option>'; }).join('');
+    return '<div class="ms-row" data-day="' + day + '" data-i="' + i + '">' +
+      '<div class="ms-row-h"><span>Session ' + (i + 1) + '</span><button type="button" class="ms-x" data-ms-remove aria-label="Remove session ' + (i + 1) + '">&times;</button></div>' +
+      '<select data-ms="cat" aria-label="Type of hours">' + cats + '</select>' + sub +
+      '<div class="ms-row-3"><label class="ms-min"><input type="number" data-ms="minutes" inputmode="numeric" min="1" max="600" value="' + (isFinite(r.minutes) ? r.minutes : '') + '" aria-label="Minutes"><small>min</small></label>' +
+      '<select data-ms="modality" aria-label="Format">' + mods + '</select></div>' +
+      '<input type="text" data-ms="client" placeholder="Client code (optional)" value="' + esc(r.client) + '" maxlength="24" autocomplete="off" autocapitalize="characters" aria-label="Client code">' +
+      '</div>';
+  }
+  var ADD_BTN = '<button type="button" class="secondary ms-add" data-ms-add><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a session</button>';
+  function dayHtml(day) {
+    var d = fromIso(day), rows = multi.days[day] || [], open = !!multi.open[day];
+    var logged = state.entries.filter(function (e) { return e.date === day; }).sort(function (a, b) { return (a.created || 0) - (b.created || 0); });
+    var loggedMin = logged.reduce(function (n, e) { return n + e.minutes; }, 0);
+    var lock = weekLockFor(multi.sup, day);
+    var cnt = (logged.length ? logged.length + ' logged \u00b7 ' + hrs(loggedMin) + ' h' : 'Nothing logged') + (rows.length ? ' <b>+ ' + rows.length + ' new</b>' : '');
+    var body = '';
+    if (open) {
+      body = '<div class="ms-day-body">' +
+        (logged.length ? '<div class="ms-logged"><b>Already logged</b>' + logged.map(function (e) { return '<div>' + entryLine(e) + '</div>'; }).join('') + '</div>' : '') +
+        (lock ? '<p class="ms-locked">This week is with ' + esc(lock.who) + ' for sign-off and is locked.</p>'
+          : rows.map(function (r, i) { return sessionRowHtml(r, day, i); }).join('') + ADD_BTN) +
+        '</div>';
+    }
+    return '<div class="ms-day" data-day="' + day + '"><button type="button" class="day-head" data-ms-toggle aria-expanded="' + open + '">' + CHEV_D +
+      '<span class="d"><span class="num">' + fmtDate(d) + '</span></span><span class="cnt">' + cnt + '</span></button>' + body + '</div>';
+  }
+  function renderMultiSite() {
+    var card = supervisor(multi.sup), covered = card ? (card.sites || []).filter(function (id) { return site(id); }) : [];
+    var restricted = covered.length > 0, choices = restricted ? covered : sortedSites().map(function (st) { return st.id; });
+    $('msSite').hidden = !choices.length;
+    if (!choices.length) { multi.site = ''; return; }
+    if (multi.site && choices.indexOf(multi.site) < 0) multi.site = '';
+    if (!multi.site && (!multi.sitePicked || (restricted && choices.length === 1))) multi.site = defaultSiteFor(card, choices);
+    var noSite = !restricted || choices.length > 1;
+    $('msSite').innerHTML = choices.map(function (id) { var st = site(id); return '<option value="' + id + '"' + (multi.site === id ? ' selected' : '') + '>' + esc(siteDisplayName(st)) + (st.primary ? ' (usual)' : '') + '</option>'; }).join('') +
+      (noSite ? '<option value=""' + (multi.site ? '' : ' selected') + '>No site</option>' : '');
+    $('msSite').disabled = restricted && choices.length === 1;
+  }
+  /* why nothing can be saved right now, or '' */
+  function multiBlock() {
+    if (!state.supervisors.length) return 'Add your supervisor first: choose <b>One session</b> and save one entry with your supervisor\u2019s name. After that a day or a week can be logged here.';
+    if (multi.mode === 'day') {
+      var l = weekLockFor(multi.sup, multi.date);
+      if (l) return '<b>The week of ' + esc(l.label) + ' is with ' + esc(l.who) + ' for sign-off</b> and is locked. Choose another date, or ask them to return or reopen the week.';
+    }
+    return '';
+  }
+  function renderMulti() {
+    var day = multi.mode === 'day';
+    $('msDayField').hidden = !day; $('msCountField').hidden = !day; $('msWeekField').hidden = day;
+    $('msSup').innerHTML = state.supervisors.map(function (s) { return '<option value="' + s.id + '"' + (multi.sup === s.id ? ' selected' : '') + '>' + esc(supLabel(s)) + (s.current ? ' (current)' : '') + '</option>'; }).join('');
+    $('msSup').disabled = !state.supervisors.length;
+    renderMultiSite();
+    if (day) {
+      var t = iso(todayDate()), y = iso(addDays(todayDate(), -1));
+      $('msDate').value = multi.date;
+      $('msDateQuick').innerHTML = '<button type="button" class="chip" data-date="' + t + '" aria-pressed="' + (multi.date === t) + '">Today</button><button type="button" class="chip" data-date="' + y + '" aria-pressed="' + (multi.date === y) + '">Yesterday</button>';
+      $('msRows').innerHTML = multi.rows.map(function (r, i) { return sessionRowHtml(r, multi.date, i); }).join('') + (multi.rows.length < MAX_ROWS ? ADD_BTN : '');
+      $('msLess').disabled = multi.rows.length <= 1; $('msMore').disabled = multi.rows.length >= MAX_ROWS;
+    } else {
+      var ws = multiWeekStart(), we = addDays(fromIso(ws), 6);
+      $('msWeekLabel').innerHTML = esc(weekLabel(ws)) + ', ' + we.getFullYear() + (ws === weekStartFor(iso(todayDate()), fromIso(ws).getDay()) ? '<small>This week</small>' : '');
+      $('msNextWeek').disabled = iso(addDays(fromIso(ws), 7)) > iso(todayDate());
+      $('msRows').innerHTML = multiDays().map(dayHtml).join('');
+    }
+    var block = multiBlock();
+    $('msNotice').hidden = !block; if (block) $('msNotice').innerHTML = block;
+    renderMultiTotal();
+  }
+  function renderMultiTotal() {
+    var n = newRowCount(), block = multiBlock();
+    $('msCount').textContent = multi.rows.length; $('msCountWord').textContent = multi.rows.length === 1 ? 'session' : 'sessions';
+    $('msTotal').textContent = n ? n + (n === 1 ? ' session' : ' sessions') + ' \u00b7 ' + hrs(newRowMinutes()) + ' h' : (multi.mode === 'week' ? 'Open a day and add its sessions.' : '');
+    $('msSave').textContent = n > 1 ? 'Save ' + n + ' entries' : (n === 1 ? 'Save entry' : 'Save entries');
+    $('msSave').disabled = !n || !!block;
+  }
+  function rowAt(el) {
+    var box = el.closest('.ms-row'); if (!box) return null;
+    return { day: box.dataset.day, i: +box.dataset.i, list: rowsFor(box.dataset.day) };
+  }
+  $('msRows').addEventListener('change', function (ev) {
+    var f = ev.target.closest('[data-ms]'), at = f ? rowAt(f) : null; if (!at) return;
+    var r = at.list[at.i]; if (!r) return;
+    var key = f.dataset.ms;
+    if (key === 'cat') { r.cat = f.value; r.sub = ''; renderMulti(); return; }
+    if (key === 'minutes') { var m = Math.round(parseInt(f.value, 10)); r.minutes = isFinite(m) ? Math.min(600, Math.max(1, m)) : 50; f.value = r.minutes; renderMultiTotal(); return; }
+    r[key] = key === 'client' ? f.value.trim() : f.value;
+  });
+  $('msRows').addEventListener('input', function (ev) {
+    var f = ev.target.closest('[data-ms="minutes"]'), at = f ? rowAt(f) : null; if (!at || !at.list[at.i]) return;
+    var m = parseInt(f.value, 10); at.list[at.i].minutes = isFinite(m) && m > 0 ? Math.min(600, m) : NaN; renderMultiTotal();
+  });
+  $('msRows').addEventListener('click', function (ev) {
+    var t = ev.target.closest('[data-ms-toggle]');
+    if (t) { var d = t.closest('.ms-day').dataset.day; multi.open[d] = !multi.open[d]; renderMulti(); return; }
+    var x = ev.target.closest('[data-ms-remove]');
+    if (x) { var at = rowAt(x); if (at) { at.list.splice(at.i, 1); if (multi.mode === 'day' && !multi.rows.length) multi.rows.push(blankRow()); renderMulti(); } return; }
+    var a = ev.target.closest('[data-ms-add]');
+    if (a) {
+      var day = multi.mode === 'day' ? multi.date : a.closest('.ms-day').dataset.day, list = rowsFor(day);
+      if (newRowCount() >= (multi.mode === 'day' ? MAX_ROWS : MAX_ROWS * 3)) { toast('Save these first, then add more'); return; }
+      list.push(blankRow(lastFilledRow(day)));
+      renderMulti();
+      var boxes = $('msRows').querySelectorAll('.ms-row[data-day="' + day + '"]'), last = boxes[boxes.length - 1];
+      if (last) last.scrollIntoView({ block: 'nearest' });
+    }
+  });
+  $('msLess').addEventListener('click', function () { if (multi.rows.length > 1) { multi.rows.pop(); renderMulti(); } });
+  $('msMore').addEventListener('click', function () { if (multi.rows.length < MAX_ROWS) { multi.rows.push(blankRow(multi.rows[multi.rows.length - 1])); renderMulti(); } });
+  $('msDateQuick').addEventListener('click', function (ev) { var b = ev.target.closest('[data-date]'); if (!b) return; multi.date = b.dataset.date; renderMulti(); });
+  $('msDate').addEventListener('change', function () { if (ISO_DATE_RE.test(this.value)) { multi.date = this.value; renderMulti(); } });
+  $('msSup').addEventListener('change', function () { multi.sup = this.value; multi.site = ''; multi.sitePicked = false; renderMulti(); });
+  $('msSite').addEventListener('change', function () { multi.site = this.value; multi.sitePicked = true; });
+  /* moving to another week keeps what was typed for the days of the weeks already visited */
+  $('msPrevWeek').addEventListener('click', function () { multi.weekOf = iso(addDays(fromIso(multiWeekStart()), -7)); multi.open = {}; renderMulti(); });
+  $('msNextWeek').addEventListener('click', function () { multi.weekOf = iso(addDays(fromIso(multiWeekStart()), 7)); multi.open = {}; renderMulti(); });
+  $('msSave').addEventListener('click', function () {
+    if (multiBlock() || !supervisor(multi.sup)) return;
+    var days = multi.mode === 'day' ? [multi.date] : multiDays();
+    if (multi.mode === 'day' && !ISO_DATE_RE.test(multi.date)) { toast('Choose a date first'); return; }
+    var bad = null, made = [], stamp = Date.now();
+    days.forEach(function (day) {
+      (multi.mode === 'day' ? multi.rows : multi.days[day] || []).forEach(function (r) {
+        if (!cat(r.cat) || !isFinite(r.minutes) || r.minutes < 1 || r.minutes > 600) { if (!bad) bad = day; return; }
+        if (multi.mode === 'week' && weekLockFor(multi.sup, day)) { if (!bad) bad = day; return; }
+        var c = cat(r.cat), sub = (c.subs || []).indexOf(r.sub) >= 0 ? r.sub : '';
+        made.push({ id: uid(), date: day, cat: r.cat, sub: sub, minutes: r.minutes, modality: r.modality || '', client: (r.client || '').slice(0, 24), note: '', sup: multi.sup, site: site(multi.site) ? multi.site : '', created: stamp + made.length });
+      });
+    });
+    if (bad) { if (multi.mode === 'week') { multi.open[bad] = true; renderMulti(); } toast('Check the minutes for ' + fmtDate(fromIso(bad)) + ': 1 to 600'); return; }
+    if (!made.length) return;
+    made.forEach(function (e) { state.entries.push(e); });
+    saveState(); closeSheet('sheet-log');
+    if (!$('view-entries').hidden) made.forEach(function (e) { dayOpen[e.date] = true; });
+    multi = null;
+    renderAll(made[0].id);
+    toast(made.length > 1 ? made.length + ' entries saved' : 'Entry saved');
+  });
 
   /* ---------- settings: profile, display ---------- */
   $('setName').addEventListener('change', function () { state.name = this.value.trim().slice(0, 60); saveState(); renderHeader(); toast('Name saved'); });
@@ -3964,7 +4248,13 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   function renderWeeks() {
     var c = wk.conn; if (!c) return;
     var list = weeksOf(c.id);
-    $('wkList').innerHTML = list.length ? list.map(function (w) { return weekRowHtml(w, c); }).join('') : '<div class="empty">No weeks yet.</div>';
+    /* grouped by the month each week starts in, so a semester of weeks is easy to scan */
+    var month = '';
+    $('wkList').innerHTML = list.length ? list.map(function (w) {
+      var a = fromIso(w.weekStart), label = MONTHS_LONG[a.getMonth()] + ' ' + a.getFullYear(), head = '';
+      if (label !== month) { month = label; head = '<div class="wk-month">' + label + '</div>'; }
+      return head + weekRowHtml(w, c);
+    }).join('') : '<div class="empty">No weeks yet.</div>';
   }
   $('wkBack').addEventListener('click', function () { closeSheet('sheet-weeks'); wk.conn = null; });
   $('wkList').addEventListener('click', function (ev) { var b = ev.target.closest('[data-week]'); if (!b) return; if (wk.conn) openWeek(wk.conn, b.dataset.week); });

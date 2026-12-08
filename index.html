@@ -395,10 +395,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .cc-move .fine{margin:0}
 
 /* Signature pad */
-.sig{border:1px dashed var(--line-strong);border-radius:10px;background:var(--field);position:relative;height:120px;touch-action:none;overflow:hidden}
+/* a signature is dark ink on white paper in every color scheme, so the pad and the signed image keep their own colors */
+.sig{border:1px dashed var(--line-strong);border-radius:10px;background:#FFFFFF;position:relative;height:120px;touch-action:none;overflow:hidden}
 .sig canvas{width:100%;height:100%;display:block}
-.sig .sig-line{position:absolute;left:14px;right:14px;bottom:26px;border-bottom:1px solid var(--line-strong);pointer-events:none}
-.sig .sig-hint{position:absolute;left:14px;bottom:6px;font-size:11px;color:var(--ink-3);pointer-events:none}
+.sig .sig-line{position:absolute;left:14px;right:14px;bottom:26px;border-bottom:1px solid #C9D2D7;pointer-events:none}
+.sig .sig-hint{position:absolute;left:14px;bottom:6px;font-size:11px;color:#6B767E;pointer-events:none}
+.sig.signed .sig-hint{display:none}
 .sig-tools{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;color:var(--ink-2)}
 .sig-tools button{color:var(--brand-2);font-weight:500;min-height:32px}
 
@@ -436,8 +438,24 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 
 /* Supervising side */
 .top-right{display:flex;align-items:center;gap:10px;min-width:0}
-.mode-btn{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);background:var(--panel);font-size:12.5px;font-weight:600;color:var(--brand-2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.mode-btn svg{width:14px;height:14px}
+.acct-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line-strong);background:var(--panel);color:var(--ink-2);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.acct-btn svg{width:18px;height:18px}
+/* which side is showing, for a login that has both. the side in use is blue, the same blue in every color
+   scheme and in light and dark, so it never reads as one more button in the scheme's color; the other is gray */
+.side-bar{position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:9;background:var(--bg);display:flex;gap:8px;padding-top:2px;padding-bottom:10px}
+.side-bar button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line-strong);background:var(--line);color:var(--ink-2);font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.side-bar button svg{width:16px;height:16px}
+.side-bar button[aria-pressed="true"]{background:#2563EB;border-color:#2563EB;color:#FFFFFF}
+/* a question asked in place before something that cannot be taken back */
+.confirm{background:var(--brand-4);border-radius:10px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.45;color:var(--ink)}
+.confirm .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.confirm.stop{background:var(--danger-bg)}
+.btn-sm.stop{background:var(--danger);border-color:var(--danger);color:#FFFFFF}
+.fine.err{color:var(--danger)}
+.facts div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.facts div:first-child{border-top:0;padding-top:2px}
+.facts span{color:var(--ink-2)}
+.facts b{font-weight:500;text-align:right}
 .bar-in.sv{grid-template-columns:1fr 1.1fr 1fr}
 .req-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .req-card + .req-card{margin-top:10px}
@@ -475,7 +493,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .wd-status{display:flex;flex-direction:column;gap:6px}
 .wd-status .big{font-size:17px;font-weight:600;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .wd-status .fine{margin:0}
-.wd-sig{max-width:220px;max-height:72px;border-bottom:1px solid var(--line-strong);margin-top:6px}
+.wd-sig{max-width:220px;max-height:72px;background:#FFFFFF;border:1px solid var(--line);border-radius:8px;padding:4px 8px;margin-top:6px}
 .hist-row{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--line);font-size:13.5px}
 .hist-row:first-child{border-top:0;padding-top:2px}
 .hist-row b{font-weight:600}
@@ -500,8 +518,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 
 <header class="top wrap">
   <div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></span><span class="wordmark">Praxis<b>Plus</b></span></div>
-  <div class="top-right"><button type="button" class="mode-btn" id="modeSwitch" hidden></button><div class="today" id="todayLabel"></div></div>
+  <div class="top-right"><div class="today" id="todayLabel"></div><button type="button" class="acct-btn" id="acctBtn" aria-label="Account and sign out" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg></button></div>
 </header>
+<div class="side-bar wrap" id="sideBar" hidden role="group" aria-label="Which side of Praxis Plus is showing">
+  <button type="button" id="sideLogbook" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>My logbook</button>
+  <button type="button" id="sideSupervising" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 15.5a4.5 4.5 0 015.5 4.5"/></svg>Supervising</button>
+</div>
 
 <!-- DASHBOARD -->
 <main id="view-dashboard" class="view wrap">
@@ -529,7 +551,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 
   <section class="panel" id="panel-week">
     <div class="panel-head">
-      <button class="collapse" data-collapse="week" aria-expanded="true" aria-controls="weekBody"><h2>This week</h2><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="collapse" data-collapse="week" aria-expanded="true" aria-controls="weekBody"><h2 id="weekTitle">This week</h2><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="seg" id="spanSeg" role="group" aria-label="Period shown"><button type="button" data-period="week" aria-pressed="true">Week</button><button type="button" data-period="month" aria-pressed="false">Month</button></div>
       <span class="panel-num num" id="weekTotal"></span>
     </div>
     <div class="panel-body" id="weekBody">
@@ -773,7 +796,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         <div class="chips" id="dateQuick" style="padding-top:0"></div>
         <input type="date" id="dateInput" aria-label="Session date">
         <div id="moreDates" class="more-dates"></div>
-        <button type="button" class="link-btn" id="addDate" style="margin-top:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Repeat this entry on another date</button>
+        <button type="button" class="secondary" id="addDate" style="margin-top:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Repeat on another date</button>
+        <p class="fine" id="addDateHint" style="margin-top:6px">Saves this same entry on every date you add, for example the same session each week.</p>
       </div>
     </fieldset>
     <fieldset class="f"><legend>Format</legend><div class="group fields"><div class="chips" id="modList" style="padding:0"></div></div></fieldset>
@@ -836,12 +860,13 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <p class="fine">The current supervisor is attached to each new entry and is the one who signs the hours report. If your supervisor changes, add the new one and make them current; earlier entries keep the supervisor they were logged under.</p>
     <p class="fine">Connect a supervisor by email and they can review the hours you log under them in their own Praxis Plus account. They see those entries and nothing else; they cannot change or delete anything.</p>
     <div id="supList"></div>
-    <fieldset class="f"><legend>Add a supervisor</legend>
+    <fieldset class="f"><legend id="newSupLegend">Add a supervisor</legend>
       <div class="group fields stack-fields">
+        <p class="fine" id="newSupHint" hidden></p>
         <input type="text" id="newSupName" placeholder="Name" maxlength="60" autocomplete="off">
         <input type="text" id="newSupCred" placeholder="Credentials or license number" maxlength="60" autocomplete="off">
         <label class="lab">Supervising you since<input type="date" id="newSupSince"></label>
-        <input type="email" id="newSupEmail" placeholder="Their email, to connect in Praxis Plus (optional)" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false">
+        <input type="email" id="newSupEmail" placeholder="Their email, to connect (optional)" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false">
         <button type="button" class="secondary" id="newSupAdd">Add supervisor</button>
       </div>
     </fieldset>
@@ -923,14 +948,14 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 
 <!-- FIRST-RUN SETUP -->
 <div class="sheet" id="sheet-setup" hidden role="dialog" aria-modal="true" aria-labelledby="setupTitle">
-  <div class="sheet-top wrap"><span></span><h2 id="setupTitle">Set up your logbook</h2><span></span></div>
+  <div class="sheet-top wrap"><span><button class="link" id="suCancel" hidden>Cancel</button></span><h2 id="setupTitle">Set up your logbook</h2><span></span></div>
   <div class="sheet-body wrap">
-    <p class="fine">A minute of setup so everything is attributed correctly. All of this can be changed later in Settings.</p>
+    <p class="fine" id="suIntro">A minute of setup so everything is attributed correctly. All of this can be changed later in Settings.</p>
     <fieldset class="f"><legend>You</legend>
       <div class="group fields stack-fields">
         <input type="text" id="suName" placeholder="Your name" maxlength="60" autocomplete="name">
-        <label class="switch"><span>I log my own clinical hours</span><input type="checkbox" id="suRoleLog" checked><i class="sw-ctl"></i></label>
-        <label class="switch"><span>I supervise other people's hours</span><input type="checkbox" id="suRoleSup"><i class="sw-ctl"></i></label>
+        <label class="switch" id="suRoleLogRow"><span>I log my own clinical hours</span><input type="checkbox" id="suRoleLog" checked><i class="sw-ctl"></i></label>
+        <label class="switch" id="suRoleSupRow"><span>I supervise other people's hours</span><input type="checkbox" id="suRoleSup"><i class="sw-ctl"></i></label>
       </div>
     </fieldset>
     <div id="suLogFields">
@@ -939,20 +964,21 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
           <input type="text" id="suProgram" placeholder="University program or practicum site" maxlength="80">
         </div>
       </fieldset>
-      <fieldset class="f"><legend>Your supervisor</legend>
+      <fieldset class="f"><legend>The person who supervises you</legend>
         <div class="group fields stack-fields">
-          <input type="text" id="suSupName" placeholder="Supervisor's name" maxlength="60" autocomplete="off">
-          <input type="text" id="suSupCred" placeholder="Credentials or license number" maxlength="60" autocomplete="off">
+          <input type="text" id="suSupName" placeholder="Your supervisor's name" maxlength="60" autocomplete="off">
+          <input type="text" id="suSupCred" placeholder="Their credentials or license number (optional)" maxlength="60" autocomplete="off">
           <label class="lab">Supervising you since<input type="date" id="suSupSince"></label>
-          <p class="fine">Every entry is logged under your current supervisor, and they sign the hours report. You can connect with them by email afterwards in Settings, Supervisors, so they can review your hours in their own account.</p>
+          <input type="email" id="suSupEmail" placeholder="Their email, to connect (optional)" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false">
+          <p class="fine">Every entry is logged under your current supervisor, and they sign the hours report. If you enter their email, a request to connect is sent to them now, so they can review your hours in their own account. You can also do that later in Settings, Supervisors.</p>
         </div>
       </fieldset>
     </div>
-    <fieldset class="f" id="suSupFields" hidden><legend>Your supervisor details</legend>
+    <fieldset class="f" id="suSupFields" hidden><legend>Your own credentials, as a supervisor</legend>
       <div class="group fields stack-fields">
-        <input type="text" id="suCred" placeholder="Credentials, for example LPC-S" maxlength="120" autocomplete="off">
-        <input type="text" id="suLicense" placeholder="License number" maxlength="60" autocomplete="off">
-        <p class="fine">Shown to the supervisees you connect with. The license number is marked as not verified until a clinic or program confirms it.</p>
+        <input type="text" id="suCred" placeholder="Your credentials, for example LPC-S" maxlength="120" autocomplete="off">
+        <input type="text" id="suLicense" placeholder="Your license number" maxlength="60" autocomplete="off">
+        <p class="fine">These are your own, not your supervisor's. They are shown to the supervisees you connect with. The license number is marked as not verified until a clinic or program confirms it.</p>
       </div>
     </fieldset>
     <button class="primary" id="suStart">Save and start</button>
@@ -1065,21 +1091,17 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     </section>
     <section class="panel">
       <div class="panel-head" style="flex-wrap:wrap"><h2>Entries</h2>
-        <div class="seg" id="svDetRange" role="group" aria-label="Period"><button type="button" data-range="week">This week</button><button type="button" data-range="4w">4 weeks</button><button type="button" data-range="all" aria-pressed="true">All</button></div>
+        <div class="seg" id="svDetRange" role="group" aria-label="Period"><button type="button" data-range="week">This week</button><button type="button" data-range="month">This month</button><button type="button" data-range="4w">4 weeks</button><button type="button" data-range="all" aria-pressed="true">All</button></div>
       </div>
       <p class="view-sub" id="svDetCount" style="margin:0 0 8px"></p>
       <div id="svDetEntries"></div>
     </section>
     <section class="panel">
       <div class="list">
-        <button class="list-row" id="svDetSites">Sites<small id="svDetSitesSub"></small></button>
         <button class="list-row" id="svDetReport">Hours report (PDF)<small>Hours under you, with the signed weeks</small></button>
+        <button class="list-row" id="svDetConn"><span id="svDetConnLabel">Connection settings</span><small id="svDetConnSub"></small></button>
       </div>
       <p class="fine" id="svDetReportStatus" role="status" aria-live="polite" style="margin-top:8px"></p>
-    </section>
-    <section class="panel" id="svDetActions">
-      <div class="list"><button class="list-row danger-row" id="svDetEnd">End connection<small id="svDetEndSub">From today</small></button></div>
-      <p class="fine" style="margin-top:10px">Ending keeps your view of the hours logged while you were connected. Hours after the end date are no longer shared with you.</p>
     </section>
     <p class="fine" id="svDetStatus" role="status" aria-live="polite"></p>
   </div>
@@ -1092,10 +1114,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <p class="fine" id="accWho"></p>
     <p class="fine" id="accSites" hidden></p>
     <p class="fine">Accepting lets this supervisor see the hours you log under them, with the type, subcategory, site, client code and note of each entry. They cannot change or delete anything. Hours under other supervisors and the rest of your logbook stay private.</p>
-    <fieldset class="f"><legend>Supervisor card</legend>
+    <fieldset class="f"><legend>Is this supervisor already in your list?</legend>
       <div class="group fields stack-fields">
         <select id="accCard" aria-label="Supervisor card"></select>
-        <p class="fine">Entries logged under this card are the ones they can see.</p>
+        <p class="fine" id="accCardNote"></p>
       </div>
     </fieldset>
     <button class="primary" id="accAccept">Accept</button>
@@ -1148,6 +1170,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <div id="wdSubmitBox" hidden>
         <p class="fine" id="wdSubmitText"></p>
         <button class="primary" id="wdSubmit">Submit for sign-off</button>
+        <div class="confirm" id="wdSubmitConfirm" hidden>
+          <p id="wdSubmitAsk"></p>
+          <div class="btns"><button type="button" class="btn-sm fill" id="wdSubmitYes">Yes, submit</button><button type="button" class="btn-sm" id="wdSubmitNo">Not yet</button></div>
+        </div>
       </div>
       <div id="wdSignBox" hidden>
         <p class="fine" id="wdSignAs"></p>
@@ -1164,8 +1190,13 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
           <textarea id="wdReopenReason" placeholder="Why does this week need to be reopened? The supervisee sees this." maxlength="1000"></textarea>
           <button class="danger" id="wdReopen">Reopen this week</button>
         </div>
+        <div class="confirm stop" id="wdReopenConfirm" hidden>
+          <p id="wdReopenAsk"></p>
+          <div class="btns"><button type="button" class="btn-sm stop" id="wdReopenYes">Yes, reopen</button><button type="button" class="btn-sm" id="wdReopenNo">Leave it signed</button></div>
+        </div>
         <p class="fine" style="margin-top:10px">The signed version stays on file. The supervisee can change the entries and submit the week again for a new signature.</p>
       </div>
+      <p class="fine err" id="wdActErr" role="alert" hidden style="margin-top:10px"></p>
     </section>
     <section class="panel" id="wdHistory" hidden>
       <div class="panel-head"><h2>History</h2></div>
@@ -1258,7 +1289,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <p class="fine" id="csWho"></p>
     <div class="checks" id="csList"></div>
     <button class="secondary" id="csAdd">Add a site</button>
-    <p class="fine">With one site ticked, every entry logged under this supervisor gets it. With several, the log form asks which.</p>
+    <p class="fine">Choose the sites where you work with this supervisor. With one site chosen, every entry logged under them gets it. With several, the log form asks which one.</p>
   </div>
 </div>
 
@@ -1286,6 +1317,48 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <p class="fine" id="cnsHint"></p>
     <button class="primary" id="cnsSave">Save</button>
     <p class="fine" id="cnsStatus" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<!-- ONE CONNECTION: its details, its sites, and ending it (both sides) -->
+<div class="sheet" id="sheet-conn" hidden role="dialog" aria-modal="true" aria-labelledby="coTitle">
+  <div class="sheet-top wrap"><button class="link" id="coBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="coTitle">Connection</h2><span></span></div>
+  <div class="sheet-body wrap">
+    <section class="panel">
+      <div class="panel-head"><h2>Connection</h2><span class="panel-num" id="coState"></span></div>
+      <div class="facts" id="coFacts"></div>
+    </section>
+    <section class="panel" id="coSitesPanel">
+      <div class="list"><button class="list-row" id="coSites">Sites<small id="coSitesSub"></small></button></div>
+      <p class="fine" style="margin-top:8px">The places where this supervisee works with you. Each hour they log under you carries the site.</p>
+    </section>
+    <section class="panel" id="coEndPanel">
+      <div class="panel-head"><h2>End this connection</h2></div>
+      <p class="fine" id="coEndText"></p>
+      <button class="danger" id="coEnd" style="margin-top:10px">End connection</button>
+      <div class="confirm stop" id="coEndConfirm" hidden>
+        <p id="coEndAsk"></p>
+        <div class="btns"><button type="button" class="btn-sm stop" id="coEndYes">Yes, end it</button><button type="button" class="btn-sm" id="coEndNo">Keep the connection</button></div>
+      </div>
+    </section>
+    <p class="fine" id="coStatus" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<!-- ACCOUNT: who is signed in, and signing out (opened from the header) -->
+<div class="sheet" id="sheet-me" hidden role="dialog" aria-modal="true" aria-labelledby="meTitle">
+  <div class="sheet-top wrap"><button class="link" id="meBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="meTitle">Account</h2><span></span></div>
+  <div class="sheet-body wrap">
+    <section class="panel">
+      <div class="facts" id="meFacts"></div>
+    </section>
+    <button class="danger" id="meSignOut">Sign out</button>
+    <div class="confirm stop" id="meConfirm" hidden>
+      <p id="meAsk"></p>
+      <div class="btns"><button type="button" class="btn-sm stop" id="meYes">Sign out anyway</button><button type="button" class="btn-sm" id="meNo">Stay signed in</button></div>
+    </div>
+    <p class="fine">Signing out leaves everything in your account. Sign in again on this or any other device to pick up where you left off.</p>
+    <p class="fine" id="meStatus" role="status" aria-live="polite"></p>
   </div>
 </div>
 
@@ -1550,32 +1623,60 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     document.querySelectorAll('#chartSeg button, #chartSeg2 button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.chart === style ? 'true' : 'false'); });
   }
 
+  /* The dashboard panel shows this week by day, or this month by week. The choice stays on the device. */
+  var PERIOD_KEY = 'praxisplus.period', dashPeriod = 'week';
+  try { if (localStorage.getItem(PERIOD_KEY) === 'month') dashPeriod = 'month'; } catch (e) { /* storage unavailable */ }
   function renderWeek() {
-    var today = todayDate(); var mon = startOfWeek(today);
-    var byDay = {}; var weekMin = 0; var supIndMin = 0; var hasCustom = false;
-    for (var i = 0; i < 7; i++) byDay[iso(addDays(mon, i))] = { direct: 0, indirect: 0, supervision: 0, custom: 0, total: 0 };
+    var today = todayDate(), month = dashPeriod === 'month';
+    /* one bucket per column: the seven days of this week, or the calendar weeks that fall in this month */
+    var buckets = [];
+    if (month) {
+      var first = new Date(today.getFullYear(), today.getMonth(), 1), last = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+      for (var ws = startOfWeek(first); ws <= last; ws = addDays(ws, 7)) {
+        var from = ws < first ? first : ws, to = addDays(ws, 6) > last ? last : addDays(ws, 6);
+        buckets.push({ from: iso(from), to: iso(to), top: MONTHS[from.getMonth()], num: from.getDate() + (to > from ? '–' + to.getDate() : ''), now: iso(today) >= iso(from) && iso(today) <= iso(to) });
+      }
+    } else {
+      var mon = startOfWeek(today);
+      for (var i = 0; i < 7; i++) { var day = addDays(mon, i); buckets.push({ from: iso(day), to: iso(day), top: DAYS[day.getDay()].charAt(0), num: String(day.getDate()), now: iso(day) === iso(today) }); }
+    }
+    buckets.forEach(function (b) { b.direct = 0; b.indirect = 0; b.supervision = 0; b.custom = 0; b.total = 0; b.supInd = 0; });
+    var sum = 0, hasCustom = false;
     state.entries.forEach(function (e) {
-      var d = byDay[e.date]; if (!d) return;
+      var b = null; for (var j = 0; j < buckets.length; j++) if (e.date >= buckets[j].from && e.date <= buckets[j].to) { b = buckets[j]; break; }
+      if (!b) return;
       var k = kindOf(e.cat); if (k === 'custom') { var c = cat(e.cat); if (c && c.inTotal === false) return; hasCustom = true; }
-      d[k] += e.minutes; d.total += e.minutes; weekMin += e.minutes;
-      if (e.cat === 'supervision' && e.sub === 'Individual supervision') supIndMin += e.minutes;
+      b[k] += e.minutes; b.total += e.minutes; sum += e.minutes;
+      if (e.cat === 'supervision' && e.sub === 'Individual supervision') b.supInd += e.minutes;
     });
-    var max = 0; Object.keys(byDay).forEach(function (k) { if (byDay[k].total > max) max = byDay[k].total; });
+    var max = 0; buckets.forEach(function (b) { if (b.total > max) max = b.total; });
     var usable = 108, cols = '', labs = '';
-    for (var dd = 0; dd < 7; dd++) {
-      var day = addDays(mon, dd); var key = iso(day); var v = byDay[key];
+    buckets.forEach(function (v) {
       var h = max ? Math.round(v.total / max * usable) : 0;
       var segs = ['direct', 'indirect', 'supervision', 'custom'].map(function (g) {
         if (!v[g]) return ''; var sh = Math.max(2, Math.round(v[g] / v.total * h)); return '<div class="seg-h ' + g + '" style="height:' + sh + 'px"></div>';
       }).join('');
       cols += '<div class="col' + (v.total ? '' : ' empty') + '"><div class="lbl">' + (v.total ? hrs(v.total) : '') + '</div><div class="stack" style="height:' + (v.total ? h : 3) + 'px">' + segs + '</div></div>';
-      labs += '<div class="day-lab' + (key === iso(today) ? ' today' : '') + '">' + DAYS[day.getDay()].charAt(0) + '<b>' + day.getDate() + '</b></div>';
-    }
+      labs += '<div class="day-lab' + (v.now ? ' today' : '') + '">' + v.top + '<b' + (month ? ' style="font-size:13px"' : '') + '>' + v.num + '</b></div>';
+    });
+    var grid = 'repeat(' + buckets.length + ',1fr)';
+    $('chart').style.gridTemplateColumns = grid; $('dayLabels').style.gridTemplateColumns = grid;
     $('chart').innerHTML = cols; $('dayLabels').innerHTML = labs;
-    $('weekTotal').textContent = hrs(weekMin) + ' h';
+    $('weekTitle').textContent = month ? 'This month' : 'This week';
+    document.querySelectorAll('#spanSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.period === dashPeriod ? 'true' : 'false'); });
+    $('weekTotal').textContent = hrs(sum) + ' h';
     $('weekLegend').innerHTML = '<span><i class="sw direct"></i>Direct</span><span><i class="sw indirect"></i>Indirect</span><span><i class="sw supervision"></i>Supervision</span>' + (hasCustom ? '<span><i class="sw custom"></i>Other types</span>' : '');
-    var note = $('weekNote'); note.className = 'week-note' + (supIndMin >= 60 ? ' ok' : '');
-    note.querySelector('span').textContent = supIndMin >= 60 ? 'Individual supervision logged this week' : 'No individual supervision logged this week';
+    var note = $('weekNote');
+    if (month) {
+      /* weeks of the month that have started, and how many of them hold an hour of individual supervision */
+      var started = buckets.filter(function (b) { return b.from <= iso(today); }), met = started.filter(function (b) { return b.supInd >= 60; }).length;
+      note.className = 'week-note' + (started.length && met === started.length ? ' ok' : '');
+      note.querySelector('span').textContent = 'Individual supervision logged in ' + met + ' of ' + plural(started.length, 'week') + ' so far this month';
+    } else {
+      var supIndMin = buckets.reduce(function (a, b) { return a + b.supInd; }, 0);
+      note.className = 'week-note' + (supIndMin >= 60 ? ' ok' : '');
+      note.querySelector('span').textContent = supIndMin >= 60 ? 'Individual supervision logged this week' : 'No individual supervision logged this week';
+    }
   }
 
   function sortedEntries() {
@@ -1793,6 +1894,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     b.addEventListener('click', function () { state.collapsed[key] = !state.collapsed[key]; saveState(); apply(); });
   });
   document.querySelectorAll('#chartSeg button, #chartSeg2 button').forEach(function (b) { b.addEventListener('click', function () { state.chart = b.dataset.chart; saveState(); renderTargets(); }); });
+  document.querySelectorAll('#spanSeg button').forEach(function (b) { b.addEventListener('click', function () { dashPeriod = b.dataset.period === 'month' ? 'month' : 'week'; try { localStorage.setItem(PERIOD_KEY, dashPeriod); } catch (e) { /* storage unavailable */ } renderWeek(); }); });
   document.querySelectorAll('#stepSeg button').forEach(function (b) { b.addEventListener('click', function () { state.step = +b.dataset.step; saveState(); renderSettings(); }); });
   document.querySelectorAll('#supSeg button, #supSeg2 button').forEach(function (b) { b.addEventListener('click', function () { state.supWeeks = b.dataset.span === 'term' ? 'term' : +b.dataset.span; saveState(); if (!$('view-progress').hidden) renderProgress(); else renderSettings(); }); });
   $('paletteSeg').addEventListener('click', function (ev) { var b = ev.target.closest('[data-palette]'); if (!b || !THEME_BY_ID[b.dataset.palette]) return; state.palette = b.dataset.palette; saveState(); applyPalette(); renderPalettes(); });
@@ -1835,7 +1937,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('logTitle').textContent = entry ? 'Edit entry' : 'Log hours';
     $('logDelete').hidden = !entry; disarmDelete();
     $('logHistory').hidden = !entry || !signedIn();
-    $('addDate').hidden = !!entry;
+    $('addDate').hidden = !!entry; $('addDateHint').hidden = !!entry;
     $('clientInput').value = form.client; $('noteInput').value = form.note; $('dateInput').value = form.date; $('otherName').value = ''; $('supNewName').value = ''; $('supNewCred').value = '';
     renderForm(); openSheet('sheet-log');
   }
@@ -2089,7 +2191,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         connLine = '<div class="sc-conn"><span class="pill">Connected</span><span>' + esc(cn.supervisor.email || '') + ' reviews the hours logged under this card' + (cn.startedOn ? ', from ' + esc(fmtIso(cn.startedOn)) : '') + '</span></div>';
         var wk = weekAttention(cn);
         connBtn = '<button type="button" data-weeks="' + cn.id + '">Weekly logs' + (wk ? ' (' + wk + ')' : '') + '</button>' +
-          '<button type="button" class="rm' + (connArm === cn.id ? ' armed' : '') + '" data-endconn="' + cn.id + '">' + (connArm === cn.id ? 'Tap again to end the connection' : 'End connection') + '</button>';
+          '<button type="button" data-conn="' + cn.id + '">Connection</button>';
       } else if (cn && cn.status === 'requested' && cn.requestedByMe) {
         connLine = '<div class="sc-conn"><span class="pill muted">Request sent</span><span>Waiting for ' + esc(cn.supervisor.email || '') + ' to accept</span></div>';
         connBtn = '<button type="button" data-withdraw="' + cn.id + '">Withdraw request</button>';
@@ -2099,6 +2201,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       } else if (signedIn()) {
         connBtn = '<button type="button" data-connect="' + s.id + '">Connect by email</button>';
       }
+      /* an earlier connection on this card that ended with weeks still to finish keeps a way in */
+      endedConnsForCard(s).forEach(function (ec) {
+        var left = weekAttention(ec);
+        connLine += '<div class="sc-conn"><span class="pill muted">Ended ' + esc(fmtIso(ec.endedOn)) + '</span><span>' + (left ? plural(left, 'week') + ' still to finish with ' : 'Weeks waiting on ') + esc(personLabel(ec.supervisor)) + '</span>' +
+          '<button type="button" class="btn-sm" data-weeks="' + ec.id + '">Earlier weekly logs</button></div>';
+      });
       var siteNames = (s.sites || []).filter(function (id) { return site(id); }).map(function (id) { return esc(siteDisplayName(site(id))); });
       var siteLine = '<div class="sc-sites">' + (siteNames.length ? 'Sites: ' + siteNames.join(', ') : 'No site set') + '</div>';
       return '<div class="sup-card"><div class="sc-head"><span class="sc-name">' + esc(s.name) + '</span>' + (s.current ? '<span class="badge">Current</span>' : '') + '</div>' +
@@ -2106,9 +2214,16 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         '<div class="sc-actions">' + (s.current ? '' : '<button type="button" data-makecur="' + s.id + '">Make current</button>') + '<button type="button" data-cardsites="' + s.id + '">Sites</button>' + connBtn + moveBtn +
         (n ? '<button type="button" class="rm" disabled>In use</button>' : (cn && cn.status === 'active' ? '' : '<button type="button" class="rm" data-rmsup="' + s.id + '">Remove</button>')) + '</div>' + hint + moveBox + '</div>';
     }).join('');
+    renderNewSupHint();
   }
-  var connArm = null, connArmTimer = null;
-  function openSupervisors() { $('newSupName').value = ''; $('newSupCred').value = ''; $('newSupSince').value = ''; $('newSupEmail').value = ''; supMoveOpen = null; connArm = null; renderSupervisors(); openSheet('sheet-supervisors'); }
+  /* someone already in the list is connected from their own card, so a second card is not made for the same person */
+  function renderNewSupHint() {
+    var loose = state.supervisors.filter(function (s) { return !connForCard(s); }), h = $('newSupHint');
+    $('newSupLegend').textContent = state.supervisors.length ? 'Add another supervisor' : 'Add a supervisor';
+    h.hidden = !(signedIn() && loose.length);
+    if (!h.hidden) h.textContent = 'To connect with ' + (loose.length === 1 ? loose[0].name : 'someone who is already in the list') + ', tap Connect by email on their card above. Add a supervisor here only when it is a different person.';
+  }
+  function openSupervisors() { $('newSupName').value = ''; $('newSupCred').value = ''; $('newSupSince').value = ''; $('newSupEmail').value = ''; supMoveOpen = null; renderSupervisors(); openSheet('sheet-supervisors'); }
   $('openSupervisors').addEventListener('click', openSupervisors);
   $('supNoticeAdd').addEventListener('click', openSupervisors);
   $('supBack').addEventListener('click', function () { closeSheet('sheet-supervisors'); renderAll(); });
@@ -2117,11 +2232,19 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var since = $('newSupSince').value; if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) since = '';
     var email = $('newSupEmail').value.trim().toLowerCase();
     if (email && !validEmail(email)) { toast('Check the email address'); $('newSupEmail').focus(); return; }
+    /* the same name again is the same person: the request goes out from the card that is already there */
+    var same = state.supervisors.filter(function (s) { return sameName(s.name, name); })[0];
+    if (same) {
+      var open = connForCard(same);
+      if (email && !open) { openSupervisors(); toast(same.name + ' is already in your list. The request goes out from that card.'); sendConnectRequest(same, email, since || same.since || '', null).catch(function () { /* said in a toast */ }); }
+      else toast(same.name + ' is already in your list' + (open ? (open.status === 'active' ? ', and connected.' : ', with a request waiting.') : '.'));
+      return;
+    }
     state.supervisors.forEach(function (s) { s.current = false; });
     var card = { id: 's' + uid().replace(/-/g, '').slice(0, 10), name: name, credential: $('newSupCred').value.trim().slice(0, 60), since: since, current: true, sites: [] };
     state.supervisors.push(card);
     saveState(); openSupervisors(); toast(name + ' is now your current supervisor');
-    if (email) sendConnectRequest(card, email, since, null);
+    if (email) sendConnectRequest(card, email, since, null).catch(function () { /* said in a toast; Connect by email on the card tries again */ });
   });
   $('supList').addEventListener('click', function (ev) {
     var b = ev.target.closest('button'); if (!b) return;
@@ -2130,11 +2253,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (b.dataset.weeks) { var wc = connById(b.dataset.weeks); if (wc) openWeeks(wc); return; }
     if (b.dataset.withdraw) { withdrawRequest(b.dataset.withdraw, renderSupervisors); return; }
     if (b.dataset.respond) { var rc = connById(b.dataset.respond); if (rc) openAccept(rc); return; }
-    if (b.dataset.endconn) {
-      /* ending a live connection takes two taps */
-      if (connArm !== b.dataset.endconn) { connArm = b.dataset.endconn; clearTimeout(connArmTimer); connArmTimer = setTimeout(function () { connArm = null; renderSupervisors(); }, 4000); renderSupervisors(); return; }
-      clearTimeout(connArmTimer); connArm = null; endConnection(b.dataset.endconn, null, renderSupervisors); return;
-    }
+    if (b.dataset.conn) { var oc = connById(b.dataset.conn); if (oc) openConn(oc); return; }
     if (b.dataset.makecur) { state.supervisors.forEach(function (s) { s.current = s.id === b.dataset.makecur; }); saveState(); renderSupervisors(); toast('Current supervisor updated'); }
     if (b.dataset.supmove) { supMoveOpen = supMoveOpen === b.dataset.supmove ? null : b.dataset.supmove; renderSupervisors(); }
     if (b.dataset.dosupmove) {
@@ -2348,7 +2467,6 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   var pads = { sigSupervisee: makePad('sigSupervisee'), sigSupervisor: makePad('sigSupervisor') };
   document.querySelectorAll('[data-clear]').forEach(function (b) { b.addEventListener('click', function () { pads[b.dataset.clear].clear(); }); });
-  var styleSig = document.createElement('style'); styleSig.textContent = '.sig{background:#FFFFFF}.sig.signed .sig-hint{display:none}'; document.head.appendChild(styleSig);
 
   /* ---------- hours report (PDF) ---------- */
   function openReport() {
@@ -2537,11 +2655,17 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   function openSetup(opts) {
     opts = opts || {};
     $('suName').value = state.name || ''; $('suProgram').value = state.program || ''; $('suStatus').textContent = '';
+    $('suSupName').value = ''; $('suSupCred').value = ''; $('suSupSince').value = ''; $('suSupEmail').value = '';
     var p = accountProfiles();
-    /* adding the second side later: only that side's fields show */
+    /* adding the second side later: only that side's fields show, there is nothing to choose, and the sheet can be left */
     $('suRoleLog').checked = opts.side ? opts.side === 'logbook' : !p.supervisor;
     $('suRoleSup').checked = opts.side ? opts.side === 'supervising' : !!opts.supervisor;
-    $('suRoleLog').disabled = !!opts.side; $('suRoleSup').disabled = !!opts.side;
+    $('suRoleLogRow').hidden = !!opts.side; $('suRoleSupRow').hidden = !!opts.side;
+    $('suCancel').hidden = !opts.side;
+    $('suIntro').textContent = opts.side === 'supervising' ? 'This adds the supervising side to your account. Your logbook stays as it is.'
+      : opts.side === 'logbook' ? 'This adds a logbook for your own hours to your account. Your supervising side stays as it is.'
+      : 'A minute of setup so everything is attributed correctly. All of this can be changed later in Settings.';
+    $('suStart').textContent = opts.side ? 'Save' : 'Save and start';
     $('suCred').value = (sync.me && sync.me.supervisorProfile && sync.me.supervisorProfile.credentials) || '';
     $('suLicense').value = (sync.me && sync.me.supervisorProfile && sync.me.supervisorProfile.licenseNumber) || '';
     $('setupTitle').textContent = opts.side === 'supervising' ? 'Set up supervising' : opts.side === 'logbook' ? 'Set up your logbook' : 'Set up Praxis Plus';
@@ -2549,18 +2673,23 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   $('suRoleLog').addEventListener('change', renderSetupFields);
   $('suRoleSup').addEventListener('change', renderSetupFields);
+  $('suCancel').addEventListener('click', function () { closeSheet('sheet-setup'); });
   $('suStart').addEventListener('click', function () {
     var name = $('suName').value.trim().slice(0, 60); var r = setupRoles();
     if (!name) { $('suStatus').textContent = 'Enter your name to continue.'; $('suName').focus(); return; }
     if (!r.log && !r.sup) { $('suStatus').textContent = 'Choose at least one: logging your own hours, or supervising.'; return; }
     var supName = $('suSupName').value.trim().slice(0, 60);
     if (r.log && !supName) { $('suStatus').textContent = 'Enter your supervisor\u2019s name to continue.'; $('suSupName').focus(); return; }
+    var supEmail = r.log ? $('suSupEmail').value.trim().toLowerCase() : '';
+    if (supEmail && !validEmail(supEmail)) { $('suStatus').textContent = 'Check your supervisor\u2019s email address, or leave it empty for now.'; $('suSupEmail').focus(); return; }
     state.name = name;
+    var firstCard = null;
     if (r.log) {
       var since = $('suSupSince').value; if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) since = '';
       state.program = $('suProgram').value.trim().slice(0, 80);
       state.supervisors.forEach(function (x) { x.current = false; });
-      state.supervisors.push({ id: 's' + uid().replace(/-/g, '').slice(0, 10), name: supName, credential: $('suSupCred').value.trim().slice(0, 60), since: since, current: true, sites: [] });
+      firstCard = { id: 's' + uid().replace(/-/g, '').slice(0, 10), name: supName, credential: $('suSupCred').value.trim().slice(0, 60), since: since, current: true, sites: [] };
+      state.supervisors.push(firstCard);
       sync.wantLogbook = true;
     }
     if (r.sup) { sync.pendingSupervisorProfile = { credentials: $('suCred').value.trim().slice(0, 120), licenseNumber: $('suLicense').value.trim().slice(0, 60) }; }
@@ -2568,7 +2697,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (sync.me && sync.me.profiles) { if (r.log) sync.me.profiles.supervisee = true; if (r.sup) sync.me.profiles.supervisor = true; }
     saveSync(); saveState(); closeSheet('sheet-setup'); renderAll();
     if (r.sup && !r.log) { go('sv-home'); toast('Set up. Tap Invite to connect with a supervisee.'); }
-    else { go('dashboard'); toast(r.sup ? 'Set up. Use the switch at the top to move between your logbook and supervising.' : 'Set up. Tap Log hours to record a session.'); }
+    else { go('dashboard'); toast(r.sup ? 'Set up. Use the two buttons at the top to move between your logbook and supervising.' : 'Set up. Tap Log hours to record a session.'); }
+    /* with the supervisor's email given, the request to connect goes out from this one card straight away */
+    if (firstCard && supEmail && signedIn()) sendConnectRequest(firstCard, supEmail, firstCard.since, null).catch(function () { /* said in a toast; Connect by email on the card tries again */ });
   });
 
 
@@ -3195,6 +3326,32 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     btn.querySelector('small').textContent = plural(n, 'change') + ' not synced. Tap again to sign out and lose them';
     signOutArm = setTimeout(function () { signOutArm = null; btn.querySelector('small').textContent = 'Your logbook stays in your account'; }, 6000);
   }
+  /* --- the account sheet behind the button in the header: who is signed in, and signing out --- */
+  var meAsk = false;
+  function renderMe() {
+    var st = syncStatus(), p = accountProfiles();
+    var sides = p.supervisee && p.supervisor ? 'A logbook and supervising' : p.supervisor ? 'Supervising' : 'A logbook';
+    $('meFacts').innerHTML = [['Signed in as', session ? session.email : ''], ['Name', state.name || 'Not set yet'], ['This account has', sides], ['Sync', st.text]]
+      .map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
+    $('meSignOut').hidden = meAsk; $('meConfirm').hidden = !meAsk;
+  }
+  $('acctBtn').addEventListener('click', function () { meAsk = false; $('meStatus').textContent = ''; $('meSignOut').disabled = false; renderMe(); openSheet('sheet-me'); });
+  $('meBack').addEventListener('click', function () { closeSheet('sheet-me'); });
+  $('meSignOut').addEventListener('click', function () {
+    var btn = this, n = pendingCount();
+    if (!n) { closeSheet('sheet-me'); finishSignOut(); return; }
+    /* changes still on the device go to the account first; only if that fails is the person asked */
+    btn.disabled = true; $('meStatus').textContent = 'Saving your last changes first…';
+    syncNow('signout').then(function () { return pendingCount(); }, function () { return pendingCount() || n; }).then(function (left) {
+      btn.disabled = false; $('meStatus').textContent = '';
+      if (!left) { closeSheet('sheet-me'); finishSignOut(); return; }
+      meAsk = true; $('meAsk').textContent = plural(left, 'change') + ' on this device ' + (left === 1 ? 'has' : 'have') + ' not reached your account. Signing out now loses ' + (left === 1 ? 'it' : 'them') + '.';
+      renderMe();
+    });
+  });
+  $('meNo').addEventListener('click', function () { meAsk = false; renderMe(); });
+  $('meYes').addEventListener('click', function () { closeSheet('sheet-me'); finishSignOut(); });
+  onSyncChange(function () { if (!$('sheet-me').hidden) renderMe(); });
   function finishSignOut() {
     auth.signOut();
     var keep = { palette: state.palette, chart: state.chart, step: state.step, supWeeks: state.supWeeks };
@@ -3222,6 +3379,11 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var u = sync.ids.sup[s.id]; if (!u) return null;
     var list = conns.filter(function (c) { return c.role === 'supervisee' && c.supervisorRecordId === u && (c.status === 'active' || c.status === 'requested'); });
     return list.filter(function (c) { return c.status === 'active'; })[0] || list[0] || null;
+  }
+  /* earlier connections on a card that ended with a week still to submit, fix or sign */
+  function endedConnsForCard(s) {
+    var u = sync.ids.sup[s.id]; if (!u) return [];
+    return conns.filter(function (c) { return c.role === 'supervisee' && c.status === 'ended' && c.supervisorRecordId === u && unfinished(c); });
   }
   function accountProfiles() {
     var p = sync.me && sync.me.profiles;
@@ -3264,8 +3426,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (!force && Date.now() - refreshedAt < 60000) return;
     refreshing = loadConnections().then(loadAllWeeks).then(loadDeletions).then(function () { refreshing = null; refreshedAt = Date.now(); renderSides(); }, function () { refreshing = null; });
   }
+  /* a connection made, answered or ended changes which weeks belong where, so the weeks are read again too */
   function afterConnChange() {
-    return loadConnections().catch(function () { /* list keeps what it had */ }).then(function () { renderSides(); if (!$('sheet-supervisors').hidden) renderSupervisors(); });
+    return loadConnections().then(loadAllWeeks).catch(function () { /* the lists keep what they had */ }).then(function () { renderSides(); if (!$('sheet-supervisors').hidden) renderSupervisors(); });
   }
   /* everything outside the logbook proper that depends on the account: the request notice, the
      header switch, the supervising views when they are showing */
@@ -3282,15 +3445,17 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var p = accountProfiles(); return p.supervisor && !p.supervisee ? 'supervising' : 'logbook';
   }
   function rememberSide(side) { try { localStorage.setItem(SIDE_KEY, side); } catch (e) { /* unavailable */ } }
+  /* a login with both sides gets two buttons under the header: the side in use is filled, the other is gray */
+  function onSvSide() { return !$('view-sv-home').hidden || !$('view-sv-settings').hidden; }
   function renderModeSwitch() {
-    var p = accountProfiles(), b = $('modeSwitch');
-    var sv = !$('view-sv-home').hidden || !$('view-sv-settings').hidden;
-    b.hidden = !(signedIn() && p.supervisee && p.supervisor);
-    b.innerHTML = sv
-      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>My logbook'
-      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 15.5a4.5 4.5 0 015.5 4.5"/></svg>Supervising';
+    var p = accountProfiles(), sv = onSvSide();
+    $('sideBar').hidden = !(signedIn() && p.supervisee && p.supervisor);
+    $('sideLogbook').setAttribute('aria-pressed', sv ? 'false' : 'true');
+    $('sideSupervising').setAttribute('aria-pressed', sv ? 'true' : 'false');
+    $('acctBtn').hidden = !signedIn();
   }
-  $('modeSwitch').addEventListener('click', function () { var sv = !$('view-sv-home').hidden || !$('view-sv-settings').hidden; go(sv ? 'dashboard' : 'sv-home'); });
+  $('sideLogbook').addEventListener('click', function () { if (onSvSide()) go('dashboard'); });
+  $('sideSupervising').addEventListener('click', function () { if (!onSvSide()) go('sv-home'); });
   $('goSupervising').addEventListener('click', function () { if (accountProfiles().supervisor) go('sv-home'); else openSetup({ side: 'supervising' }); });
   $('svGoLogbook').addEventListener('click', function () { if (accountProfiles().supervisee) go('dashboard'); else openSetup({ side: 'logbook' }); });
 
@@ -3324,6 +3489,16 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (b.dataset.hist) openHistory(b.dataset.hist);
   });
 
+  /* the card in the supervisee's list that is most likely this supervisor already: the same name, or the one
+     unconnected card that shares a name with them (a card typed as "Angela" for "Angela Babila") */
+  function nameWords(n) { return String(n || '').toLowerCase().replace(/^(dr|mr|mrs|ms|prof)\.?\s+/, '').split(/[^a-z0-9]+/).filter(function (w) { return w.length > 1; }); }
+  function likelyCardFor(who) {
+    var exact = state.supervisors.filter(function (s) { return sameName(s.name, who.displayName || ''); })[0];
+    if (exact) return exact;
+    var words = nameWords(who.displayName); if (!words.length) return null;
+    var close = state.supervisors.filter(function (s) { return !connForCard(s) && nameWords(s.name).some(function (w) { return words.indexOf(w) >= 0; }); });
+    return close.length === 1 ? close[0] : null;
+  }
   var accepting = null;
   function openAccept(c) {
     accepting = c; var who = c.supervisor;
@@ -3333,9 +3508,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var named = (c.sites || []).map(function (x) { return esc(siteLabel(x)); });
     $('accSites').hidden = !named.length;
     $('accSites').innerHTML = named.length ? 'Site' + (named.length > 1 ? 's' : '') + ' they named for your work together: <b>' + named.join('</b>, <b>') + '</b>. After you accept, the app asks whether ' + (named.length > 1 ? 'these are' : 'this is') + ' one of your sites or adds ' + (named.length > 1 ? 'them' : 'it') + ' for you.' : '';
-    var match = state.supervisors.filter(function (s) { return sameName(s.name, who.displayName || ''); })[0];
-    $('accCard').innerHTML = '<option value="__new"' + (match ? '' : ' selected') + '>Add ' + esc(personLabel(who)) + ' as a new supervisor card</option>' +
-      state.supervisors.map(function (s) { return '<option value="' + s.id + '"' + (match && match.id === s.id ? ' selected' : '') + '>Use my card ' + esc(supLabel(s)) + '</option>'; }).join('');
+    var match = likelyCardFor(who);
+    $('accCard').innerHTML = state.supervisors.map(function (s) { return '<option value="' + s.id + '"' + (match && match.id === s.id ? ' selected' : '') + '>Yes, my card ' + esc(supLabel(s)) + '</option>'; }).join('') +
+      '<option value="__new"' + (match ? '' : ' selected') + '>No, add ' + esc(personLabel(who)) + ' as a new supervisor</option>';
+    $('accCardNote').textContent = state.supervisors.length
+      ? 'If ' + personLabel(who) + ' is already in your supervisor list, choose that card, so one person does not end up with two cards. The entries logged under the card you choose are the ones they can see.'
+      : 'A supervisor card is added for them. The entries you log under it are the ones they can see.';
     $('accStatus').textContent = ''; $('accAccept').disabled = false; $('accDecline').disabled = false;
     openSheet('sheet-accept');
   }
@@ -3381,9 +3559,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('cnSend').disabled = true; $('cnStatus').textContent = 'Sending…';
     sendConnectRequest(connecting, email, since, $('cnStatus')).then(function () { closeSheet('sheet-connect'); connecting = null; }, function () { $('cnSend').disabled = false; });
   });
-  /* the card has to be on the server first, so a sync runs before the request goes out */
+  /* the card has to be on the server first, so a sync runs before the request goes out; a sync that was
+     already under way when the card was made is followed by one that carries it */
   function sendConnectRequest(card, email, since, statusEl) {
-    return syncNow('connect').then(function () {
+    return syncNow('connect').then(function () { return pendingCount() ? syncNow('connect') : null; }).then(function () {
       return api('/v1/connections', { method: 'POST', body: { as: 'supervisee', email: email, supervisorRecordId: supUuid(card.id), startedOn: since || null } });
     }).then(function () {
       toast('Request sent to ' + email); return afterConnChange();
@@ -3391,9 +3570,6 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   function withdrawRequest(id, done) {
     api('/v1/connections/' + id + '/withdraw', { method: 'POST', body: {} }).then(function () { toast('Request withdrawn'); return afterConnChange(); }).then(function () { if (done) done(); }, function (err) { toast(apiMessage(err)); });
-  }
-  function endConnection(id, endedOn, done) {
-    api('/v1/connections/' + id + '/end', { method: 'POST', body: { endedOn: endedOn || null } }).then(function () { toast('Connection ended'); return afterConnChange(); }).then(function () { if (done) done(); }, function (err) { toast(apiMessage(err)); });
   }
 
   /* --- supervising side: home --- */
@@ -3404,6 +3580,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var outgoing = mine.filter(function (c) { return c.status === 'requested' && c.requestedByMe; });
     var active = mine.filter(function (c) { return c.status === 'active'; });
     var ended = mine.filter(function (c) { return c.status === 'ended'; });
+    /* an ended connection with a week waiting for a signature stays in the main list until it is dealt with */
+    var endedWaiting = ended.filter(function (c) { return c.weeks && c.weeks.awaitingSignature; });
+    var endedRest = ended.filter(function (c) { return endedWaiting.indexOf(c) < 0; });
     $('svSub').textContent = state.name ? state.name + (sync.me && sync.me.supervisorProfile && sync.me.supervisorProfile.credentials ? ', ' + sync.me.supervisorProfile.credentials : '') : '';
     var reqs = '';
     incoming.forEach(function (c) {
@@ -3425,12 +3604,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       return '<button type="button" class="sv-row" data-open="' + c.id + '"' + (muted ? ' style="opacity:.7"' : '') + '><span class="av">' + esc(initials(p)) + '</span>' +
         '<div class="row-main"><div class="row-title">' + esc(personLabel(p)) + '</div><div class="row-sub">' + (p.displayName && p.email ? esc(p.email) + ' · ' : '') + esc(connMeta(c)) + (dels ? '<br>' + dels : '') + '</div></div>' + waiting + CHEV_R + '</button>';
     }
-    var list = active.map(function (c) { return row(c, false); }).join('');
-    if (!active.length) list = '<div class="empty">' + (incoming.length || outgoing.length ? 'No one connected yet.' : '<b>No supervisees yet.</b> Tap <b>Invite</b> to send a request to a supervisee’s email, or ask them to send you one from the Supervisors list in their logbook.') + '</div>';
-    if (showEnded && ended.length) list += '<div class="rec-date" style="margin-top:8px">Ended</div>' + ended.map(function (c) { return row(c, true); }).join('');
+    var list = active.concat(endedWaiting).map(function (c) { return row(c, false); }).join('');
+    if (!active.length && !endedWaiting.length) list = '<div class="empty">' + (incoming.length || outgoing.length ? 'No one connected yet.' : '<b>No supervisees yet.</b> Tap <b>Invite</b> to send a request to a supervisee’s email, or ask them to send you one from the Supervisors list in their logbook.') + '</div>';
+    if (showEnded && endedRest.length) list += '<div class="rec-date" style="margin-top:8px">Ended</div>' + endedRest.map(function (c) { return row(c, true); }).join('');
     $('svList').innerHTML = list;
-    $('svEndedFoot').hidden = !ended.length;
-    $('svToggleEnded').textContent = (showEnded ? 'Hide ' : 'Show ') + plural(ended.length, 'ended connection');
+    $('svEndedFoot').hidden = !endedRest.length;
+    $('svToggleEnded').textContent = (showEnded ? 'Hide ' : 'Show ') + plural(endedRest.length, 'ended connection');
     $('svNote').textContent = 'You see the hours each supervisee logs under you, with their type, subcategory, site, client code and note, from the start date of the connection. You cannot change or delete anything in their logbook. Hours they log under other supervisors are not shared with you.';
   }
   $('svToggleEnded').addEventListener('click', function () { showEnded = !showEnded; renderSv(); });
@@ -3485,25 +3664,26 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   });
 
   /* --- supervising side: one supervisee --- */
-  var det = { conn: null, hours: null, range: 'all' }, detEndArm = null, detEndTimer = null;
+  var det = { conn: null, hours: null, range: 'all' };
   function openSvDetail(c) {
-    det = { conn: c, hours: null, range: 'all' }; detEndArm = null;
+    det = { conn: c, hours: null, range: 'all' };
     $('svDetTitle').textContent = personLabel(c.supervisee);
-    $('svDetStatus').textContent = ''; $('svDetActions').hidden = c.status !== 'active'; $('svDetEndSub').textContent = 'From today';
+    $('svDetStatus').textContent = '';
     renderSvDetail(); openSheet('sheet-sv-detail');
     api('/v1/connections/' + c.id + '/hours').then(function (h) { if (det.conn && det.conn.id === c.id) { det.hours = h; det.conn = h.connection; renderSvDetail(); } }, function (err) { $('svDetStatus').textContent = apiMessage(err); });
-    if (c.status === 'active') loadWeeks(c.id).then(function () { if (det.conn && det.conn.id === c.id) renderDetailWeeks(c); }, function () { /* cached weeks stand */ });
+    if (accepted(c)) loadWeeks(c.id).then(function () { if (det.conn && det.conn.id === c.id) renderDetailWeeks(c); }, function () { /* cached weeks stand */ });
     loadDeletions().then(function () { if (det.conn && det.conn.id === c.id) renderDetailDeletions(c); }, function () { /* the cached list stands */ });
   }
   /* reload what the detail sheet shows after a decision changed it */
   function refreshSvDetail() {
     var c = det.conn; if (!c) return;
     api('/v1/connections/' + c.id + '/hours').then(function (h) { if (det.conn && det.conn.id === c.id) { det.hours = h; det.conn = h.connection; renderSvDetail(); } }, function () { /* keep what is shown */ });
-    if (c.status === 'active') loadWeeks(c.id).then(function () { if (det.conn && det.conn.id === c.id) renderDetailWeeks(c); }, function () {});
+    if (accepted(c)) loadWeeks(c.id).then(function () { if (det.conn && det.conn.id === c.id) renderDetailWeeks(c); }, function () {});
   }
   function rangeStart() {
     var t = todayDate();
     if (det.range === 'week') return iso(startOfWeek(t));
+    if (det.range === 'month') return iso(new Date(t.getFullYear(), t.getMonth(), 1));
     if (det.range === '4w') return iso(addDays(startOfWeek(t), -21));
     return null;
   }
@@ -3514,8 +3694,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       '<div class="meta">' + (p.displayName && p.email ? esc(p.email) + '<br>' : '') + (program ? esc(program) + '<br>' : '') + esc(connMeta(c)) + (c.status !== 'active' ? ' · ' + esc(c.status) : '') + '</div>' +
       '<div class="total">' + (h ? hrs(h.totalMinutes) : '–') + '<small>hours under you</small></div>';
     renderDetailWeeks(c);
-    $('svDetSitesSub').textContent = (c.sites || []).length ? (c.sites || []).map(siteLabel).join(' · ') : (c.status === 'active' ? 'No site set' : '');
-    $('svDetSites').disabled = c.status !== 'active';
+    $('svDetConnLabel').textContent = 'Settings for ' + personLabel(p);
+    $('svDetConnSub').textContent = c.status === 'active' ? ((c.sites || []).length ? 'Sites: ' + (c.sites || []).map(siteLabel).join(' · ') : 'Sites, connection details, end connection') : 'Connection ended' + (c.endedOn ? ' ' + fmtIso(c.endedOn) : '');
     if (!h) { $('svDetTotals').innerHTML = '<p class="note">Loading…</p>'; $('svDetEntries').innerHTML = ''; $('svDetCount').textContent = ''; $('svDetTargetNote').textContent = ''; return; }
     var tt = h.supervisee ? h.supervisee.totalTargetHours : 0;
     $('svDetTargetNote').textContent = tt ? 'Program target ' + tt + ' h' : '';
@@ -3546,16 +3726,54 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   $('svDetEntries').addEventListener('click', function (ev) { var b = ev.target.closest('[data-hist]'); if (b) openHistory(b.dataset.hist); });
   $('svDetBack').addEventListener('click', function () { closeSheet('sheet-sv-detail'); det.conn = null; renderSv(); });
-  $('svDetSites').addEventListener('click', function () { if (det.conn && det.conn.status === 'active') openConnSites(det.conn, 'change'); });
+  $('svDetConn').addEventListener('click', function () { if (det.conn) openConn(det.conn); });
   $('svDetRange').addEventListener('click', function (ev) { var b = ev.target.closest('[data-range]'); if (!b) return; det.range = b.dataset.range; renderSvDetail(); });
-  $('svDetEnd').addEventListener('click', function () {
-    if (!det.conn) return;
-    if (detEndArm !== det.conn.id) {
-      detEndArm = det.conn.id; $('svDetEndSub').textContent = 'Tap again to end it today';
-      clearTimeout(detEndTimer); detEndTimer = setTimeout(function () { detEndArm = null; $('svDetEndSub').textContent = 'From today'; }, 4000); return;
-    }
-    clearTimeout(detEndTimer); detEndArm = null; var id = det.conn.id;
-    endConnection(id, null, function () { var c = connById(id); if (c && det.conn && det.conn.id === id) { det.conn = c; $('svDetActions').hidden = true; renderSvDetail(); } });
+
+  /* --- one connection: its details, its sites, and ending it (both sides) ---
+     Ending sits on its own page, behind a question, so it is not next to the everyday buttons. */
+  var co = { id: null, ask: false, busy: false };
+  var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function openConn(c) { co = { id: c.id, ask: false, busy: false }; $('coStatus').textContent = ''; renderConn(); openSheet('sheet-conn'); }
+  function renderConn() {
+    var c = connById(co.id); if (!c) return;
+    var who = other(c), name = personLabel(who), sup = c.role === 'supervisor', live = c.status === 'active';
+    $('coTitle').textContent = name;
+    $('coState').textContent = live ? 'Connected' : c.status === 'ended' ? 'Ended' : '';
+    var rows = [[sup ? 'Supervisee' : 'Supervisor', name]];
+    if (who.displayName && who.email) rows.push(['Email', who.email]);
+    if (!sup && who.credentials) rows.push(['Credentials', who.credentials]);
+    rows.push(['Hours shared from', c.startedOn ? fmtIso(c.startedOn) : 'The first entry']);
+    if (c.endedOn) rows.push(['Ended on', fmtIso(c.endedOn)]);
+    rows.push(['Week starts on', WEEKDAYS[c.weekStartDow] || 'Monday']);
+    rows.push(['Standing', c.standing === 'secondary' ? 'Secondary supervisor' : 'Primary supervisor']);
+    rows.push(['Type', c.connectionType === 'group' ? 'Group' : 'Individual']);
+    $('coFacts').innerHTML = rows.map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
+    $('coSitesPanel').hidden = !(sup && live);
+    $('coSitesSub').textContent = (c.sites || []).length ? (c.sites || []).map(siteLabel).join(' · ') : 'No site set';
+    $('coEndPanel').hidden = !accepted(c);
+    $('coEnd').hidden = !live || co.ask; $('coEndConfirm').hidden = !(live && co.ask);
+    $('coEndText').textContent = live
+      ? (sup
+        ? 'Ending stops the sharing from tomorrow: hours ' + name + ' logs with a later date are not shared with you. You keep your view of the hours up to today, and those weeks can still be submitted and signed.'
+        : 'Ending stops the sharing from tomorrow: hours you log with a later date are not shared with ' + name + '. The hours up to today stay with them, and those weeks can still be submitted and signed.')
+      : 'This connection ended on ' + (c.endedOn ? fmtIso(c.endedOn) : 'an earlier date') + '. The hours up to that date stay as they are, and those weeks can still be submitted and signed. ' +
+        (sup ? 'To work together again, send a new invitation.' : 'To work together again, use Connect by email on the supervisor card.');
+    $('coEndAsk').innerHTML = 'End the connection with <b>' + esc(name) + '</b> as of today?';
+    $('coEndYes').disabled = co.busy; $('coEndNo').disabled = co.busy;
+  }
+  $('coBack').addEventListener('click', function () { closeSheet('sheet-conn'); co.id = null; });
+  $('coSites').addEventListener('click', function () { var c = connById(co.id); if (c && c.status === 'active') openConnSites(c, 'change'); });
+  $('coEnd').addEventListener('click', function () { co.ask = true; renderConn(); });
+  $('coEndNo').addEventListener('click', function () { co.ask = false; renderConn(); });
+  $('coEndYes').addEventListener('click', function () {
+    if (co.busy || !co.id) return;
+    var id = co.id; co.busy = true; $('coStatus').textContent = 'One moment…'; renderConn();
+    api('/v1/connections/' + id + '/end', { method: 'POST', body: { endedOn: null } }).then(function () { return afterConnChange(); }).then(function () {
+      co.busy = false; co.ask = false; $('coStatus').textContent = ''; toast('Connection ended');
+      if (co.id === id) renderConn();
+      var c = connById(id);
+      if (c && det.conn && det.conn.id === id) { det.conn = c; renderSvDetail(); }
+    }, function (err) { co.busy = false; co.ask = false; $('coStatus').textContent = apiMessage(err); toast(apiMessage(err)); if (co.id === id) renderConn(); });
   });
 
   /* --- supervising side: settings --- */
@@ -3596,14 +3814,24 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   function loadWeeks(connId) {
     return api('/v1/connections/' + connId + '/weeks').then(function (r) { weeksByConn[connId] = (r && r.weeks) || []; saveWeeks(); return weeksByConn[connId]; });
   }
-  /* the weeks of every live connection, both sides; a connection that is gone drops out of the cache */
+  function weeksOf(connId) { return weeksByConn[connId] || []; }
+  /* a connection that was accepted keeps its weeks, running or ended */
+  function accepted(c) { return c.status === 'active' || c.status === 'ended'; }
+  /* an ended connection still has work in it while a week is waiting, came back, or was never sent */
+  function unfinished(c) {
+    var k = c.weeks || {};
+    if (k.awaitingSignature || k.toFix || k.notSubmitted) return true;
+    return weeksOf(c.id).some(function (w) { return w.status === 'submitted' || w.status === 'returned' || w.status === 'reopened' || (w.status === 'open' && w.closed && w.entryCount > 0); });
+  }
+  /* the weeks of every running connection, and of ended ones with something left to finish, both sides;
+     an ended connection with nothing left is read once, so its signed weeks are known for the lock in the
+     log form, and kept; a connection that is gone drops out of the cache */
   function loadAllWeeks() {
-    var live = conns.filter(function (c) { return c.status === 'active' || c.status === 'ended'; });
+    var live = conns.filter(accepted);
     var keep = {}; live.forEach(function (c) { keep[c.id] = true; });
     Object.keys(weeksByConn).forEach(function (k) { if (!keep[k]) delete weeksByConn[k]; });
-    return Promise.all(live.filter(function (c) { return c.status === 'active'; }).map(function (c) { return loadWeeks(c.id).catch(function () { /* keep the old list */ }); }));
+    return Promise.all(live.filter(function (c) { return c.status === 'active' || unfinished(c) || !weeksByConn[c.id]; }).map(function (c) { return loadWeeks(c.id).catch(function () { /* keep the old list */ }); }));
   }
-  function weeksOf(connId) { return weeksByConn[connId] || []; }
 
   /* --- where a date falls --- */
   function dow(d) { return d.getDay(); }
@@ -3613,15 +3841,28 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     return a.getMonth() === b.getMonth() ? MONTHS[a.getMonth()] + ' ' + a.getDate() + '–' + b.getDate() : MONTHS[a.getMonth()] + ' ' + a.getDate() + ' – ' + MONTHS[b.getMonth()] + ' ' + b.getDate();
   }
   function weekLabelLong(ws) { var a = fromIso(ws), b = addDays(a, 6); return fmtDateLong(a) + ' to ' + fmtDateLong(b); }
-  /* the live connection behind one of the supervisee's cards */
-  function activeConnForCard(localSupId) {
-    var u = sync.ids.sup[localSupId]; if (!u) return null;
-    return conns.filter(function (c) { return c.role === 'supervisee' && c.status === 'active' && c.supervisorRecordId === u; })[0] || null;
+  /* the connection an hour under one of the supervisee's cards belongs to, by the server's rule: a connection on
+     that card, running or ended, whose period holds the date; the one that already has a weekly log for that week
+     comes first, then the running one, then the most recently ended */
+  function connForDate(localSupId, dateIso) {
+    var u = sync.ids.sup[localSupId]; if (!u || !ISO_DATE_RE.test(dateIso || '')) return null;
+    var list = conns.filter(function (c) {
+      if (c.role !== 'supervisee' || !accepted(c) || c.supervisorRecordId !== u) return false;
+      if (c.startedOn && dateIso < c.startedOn) return false;
+      return c.status === 'active' ? (!c.endedOn || dateIso <= c.endedOn) : (!!c.endedOn && dateIso <= c.endedOn);
+    });
+    function rank(c) {
+      var ws = weekStartFor(dateIso, c.weekStartDow);
+      var logged = weeksOf(c.id).some(function (w) { return w.weekStart === ws && !!w.logId; });
+      return (logged ? 2 : 0) + (c.status === 'active' ? 1 : 0);
+    }
+    list.sort(function (a, b) { var d = rank(b) - rank(a); if (d) return d; return (a.endedOn || '') < (b.endedOn || '') ? 1 : -1; });
+    return list[0] || null;
   }
   /* is the week holding this date, under this card, with the supervisor for sign-off? */
   function weekLockFor(localSupId, dateIso) {
     if (!localSupId || !ISO_DATE_RE.test(dateIso || '')) return null;
-    var c = activeConnForCard(localSupId); if (!c) return null;
+    var c = connForDate(localSupId, dateIso); if (!c) return null;
     var ws = weekStartFor(dateIso, c.weekStartDow);
     var w = weeksOf(c.id).filter(function (x) { return x.weekStart === ws; })[0];
     if (!w || (w.status !== 'submitted' && w.status !== 'signed')) return null;
@@ -3635,13 +3876,15 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   /* closed weeks with hours that the supervisee has not sent yet */
   function readyWeeks(c) { return weeksOf(c.id).filter(function (w) { return w.closed && w.status === 'open' && w.entryCount > 0; }); }
 
-  function statusPill(w) {
+  /* the supervisee is told a finished week is ready to send; the supervisor, who cannot act on it yet, that it has not come in */
+  function statusPill(w, role) {
     if (w.status === 'signed') return '<span class="pill good">Signed</span>';
-    if (w.status === 'submitted') return '<span class="pill">Waiting for signature</span>';
+    if (w.status === 'submitted') return '<span class="pill">' + (role === 'supervisor' ? 'Waiting for your signature' : 'Waiting for signature') + '</span>';
     if (w.status === 'returned') return '<span class="pill warn">Returned</span>';
     if (w.status === 'reopened') return '<span class="pill warn">Reopened</span>';
     if (!w.closed) return '<span class="pill muted">In progress</span>';
-    return w.entryCount ? '<span class="pill">Ready to submit</span>' : '<span class="pill muted">No hours</span>';
+    if (!w.entryCount) return '<span class="pill muted">No hours</span>';
+    return role === 'supervisor' ? '<span class="pill muted">Not submitted yet</span>' : '<span class="pill">Ready to submit</span>';
   }
   function statusLine(w, role, other) {
     var s = w.submission;
@@ -3651,13 +3894,13 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (w.status === 'reopened' && s) return 'Reopened ' + fmtIso(s.reopenedAt.slice(0, 10)) + (role === 'supervisee' ? ' by ' + other : '') + ': ' + (s.reopenReason || '');
     if (!w.closed) return role === 'supervisee' ? 'This week is still in progress. It can be submitted once it ends.' : 'This week is still in progress.';
     if (!w.entryCount) return 'No hours were logged in this week.';
-    return role === 'supervisee' ? 'This week has ended and can be submitted to ' + other + ' for sign-off.' : 'The supervisee has not submitted this week yet.';
+    return role === 'supervisee' ? 'This week has ended and can be submitted to ' + other + ' for sign-off.' : other + ' has not submitted this week yet. It reaches you for signature once they do.';
   }
 
   /* --- the dashboard: what needs the supervisee's attention --- */
   function weekNoticesHtml(after) {
     var html = '';
-    conns.filter(function (c) { return c.role === 'supervisee' && c.status === 'active'; }).forEach(function (c) {
+    conns.filter(function (c) { return c.role === 'supervisee' && accepted(c); }).forEach(function (c) {
       var who = personLabel(c.supervisor);
       weeksOf(c.id).forEach(function (w) {
         if (w.status !== 'returned' && w.status !== 'reopened') return;
@@ -3673,7 +3916,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
           '<div class="btns"><button type="button" class="btn-sm fill" data-week="' + w0.weekStart + '" data-week-conn="' + c.id + '">Review and submit</button></div></div>';
       }
     });
-    var toSign = conns.filter(function (c) { return c.role === 'supervisor' && c.status === 'active' && c.weeks && c.weeks.awaitingSignature; });
+    var toSign = conns.filter(function (c) { return c.role === 'supervisor' && accepted(c) && c.weeks && c.weeks.awaitingSignature; });
     if (toSign.length) {
       var n = toSign.reduce(function (a, c) { return a + c.weeks.awaitingSignature; }, 0);
       html += '<div' + (after || html ? ' style="margin-top:10px"' : '') + '>' + (n === 1 ? 'A week from <b>' + esc(personLabel(toSign[0].supervisee)) + '</b> is waiting for your signature.' : '<b>' + n + ' weeks</b> are waiting for your signature.') +
@@ -3685,7 +3928,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   /* --- the supervising side: weeks of one supervisee inside the detail sheet --- */
   function renderDetailWeeks(c) {
     var list = weeksOf(c.id);
-    if (!list.length) { $('svDetWeeks').innerHTML = '<p class="note">' + (c.status === 'active' ? 'Loading…' : 'No weeks on file.') + '</p>'; if (c.status === 'active') loadWeeks(c.id).then(function () { if (det.conn && det.conn.id === c.id) renderDetailWeeks(c); }, function () { $('svDetWeeks').innerHTML = '<p class="note">The weeks could not be loaded.</p>'; }); return; }
+    if (!list.length) {
+      if (det.weeksAsked === c.id) { $('svDetWeeks').innerHTML = '<p class="note">No weeks yet.</p>'; $('svDetAllWeeks').hidden = true; return; }
+      det.weeksAsked = c.id; $('svDetWeeks').innerHTML = '<p class="note">Loading…</p>';
+      loadWeeks(c.id).then(function () { if (det.conn && det.conn.id === c.id) renderDetailWeeks(c); }, function () { $('svDetWeeks').innerHTML = '<p class="note">The weeks could not be loaded.</p>'; });
+      return;
+    }
     var waiting = list.filter(function (w) { return w.status === 'submitted'; });
     var recent = list.filter(function (w) { return w.status !== 'submitted'; }).slice(0, 3);
     var rows = waiting.concat(recent);
@@ -3694,7 +3942,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   function weekRowHtml(w, c) {
     return '<button type="button" class="wk-row" data-week="' + w.weekStart + '" data-week-conn="' + c.id + '"><div class="row-main"><div class="row-title">' + esc(weekLabel(w.weekStart)) + '</div>' +
-      '<div class="row-sub">' + (w.entryCount ? plural(w.entryCount, 'entry') + ' · ' + hrs(w.totalMinutes) + ' h' : 'No entries') + '</div></div>' + statusPill(w) + CHEV_R + '</button>';
+      '<div class="row-sub">' + (w.entryCount ? plural(w.entryCount, 'entry') + ' · ' + hrs(w.totalMinutes) + ' h' : 'No entries') + '</div></div>' + statusPill(w, c.role) + CHEV_R + '</button>';
   }
   $('svDetWeeks').addEventListener('click', function (ev) { var b = ev.target.closest('[data-week]'); if (!b) return; var c = connById(b.dataset.weekConn); if (c) openWeek(c, b.dataset.week); });
   $('svDetAllWeeks').addEventListener('click', function () { if (det.conn) openWeeks(det.conn); });
@@ -3705,11 +3953,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     wk.conn = c;
     var other = personLabel(other_(c));
     $('wkTitle').textContent = 'Weekly logs';
-    $('wkIntro').textContent = c.role === 'supervisee'
-      ? 'Each week of hours logged under ' + other + ' is sent to them for sign-off once the week has ended. A submitted week is locked until they sign it or return it with a note.'
-      : 'The weeks ' + other + ' logged under you. A submitted week waits for your signature; you can sign it, or return it with a note on what to fix.';
+    $('wkIntro').textContent = (c.role === 'supervisee'
+      ? 'Each week of hours logged under ' + other + ' is sent to them for sign-off once the week has ended. Open a week to review and submit it. A submitted week is locked until they sign it or return it with a note.'
+      : 'The weeks ' + other + ' logged under you. A submitted week waits for your signature; you can sign it, or return it with a note on what to fix.') +
+      (c.status === 'ended' && c.endedOn ? ' This connection ended on ' + fmtIso(c.endedOn) + '; the weeks up to that date can still be submitted and signed.' : '');
     renderWeeks(); openSheet('sheet-weeks');
-    if (c.status === 'active') loadWeeks(c.id).then(renderWeeks, function () { /* cached list stands */ });
+    if (accepted(c)) loadWeeks(c.id).then(renderWeeks, function () { /* cached list stands */ });
   }
   function other_(c) { return c.role === 'supervisee' ? c.supervisor : c.supervisee; }
   function renderWeeks() {
@@ -3721,11 +3970,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   $('wkList').addEventListener('click', function (ev) { var b = ev.target.closest('[data-week]'); if (!b) return; if (wk.conn) openWeek(wk.conn, b.dataset.week); });
 
   /* --- one week --- */
-  var wd = { conn: null, ws: '', detail: null, arm: null, armTimer: null };
+  /* ask: which question is open in the sheet ('submit' or 'reopen'); busy: a request is on its way */
+  var wd = { conn: null, ws: '', detail: null, ask: null, busy: false };
   pads.sigWeek = makePad('sigWeek');
   function openWeek(c, ws) {
-    wd = { conn: c, ws: ws, detail: null, arm: null, armTimer: null };
-    $('wdTitle').textContent = weekLabel(ws); $('wdNote').textContent = '';
+    wd = { conn: c, ws: ws, detail: null, ask: null, busy: false };
+    $('wdTitle').textContent = weekLabel(ws); $('wdNote').textContent = ''; weekError('');
     /* opened from the list of weeks, or straight from a notice */
     $('wdBack').lastChild.textContent = $('sheet-weeks').hidden ? 'Back' : 'Weeks';
     $('wdReturnNote').value = ''; $('wdReopenReason').value = ''; pads.sigWeek.clear();
@@ -3749,10 +3999,11 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (!$('sheet-supervisors').hidden) renderSupervisors();
   }
   function renderWeekSheet() {
-    var c = wd.conn, d = wd.detail, role = c.role, other = personLabel(other_(c));
+    var c = wd.conn; if (!c) return;
+    var d = wd.detail, role = c.role, other = personLabel(other_(c));
     var summary = d || weeksOf(c.id).filter(function (w) { return w.weekStart === wd.ws; })[0] || { weekStart: wd.ws, weekEnd: iso(addDays(fromIso(wd.ws), 6)), closed: false, entryCount: 0, totalMinutes: 0, status: 'open', submission: null };
     var s = summary.submission;
-    $('wdStatus').innerHTML = '<div class="wd-status"><div class="big">' + esc(weekLabelLong(summary.weekStart)) + ' ' + statusPill(summary) + '</div>' +
+    $('wdStatus').innerHTML = '<div class="wd-status"><div class="big">' + esc(weekLabelLong(summary.weekStart)) + ' ' + statusPill(summary, role) + '</div>' +
       '<p class="fine">' + esc(statusLine(summary, role, other)) + '</p>' +
       (d && d.signatureImage ? '<img class="wd-sig" src="' + d.signatureImage + '" alt="Signature">' : '') +
       (s && s.signedLicense && summary.status === 'signed' ? '<p class="fine">License number ' + esc(s.signedLicense) + ' (not verified)</p>' : '') +
@@ -3774,22 +4025,33 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       });
       $('wdEntries').innerHTML = html;
     }
-    /* actions by role and status */
-    var canSubmit = role === 'supervisee' && c.status === 'active' && summary.closed && (summary.status === 'open' || summary.status === 'returned' || summary.status === 'reopened');
-    var canSign = role === 'supervisor' && c.status === 'active' && summary.status === 'submitted';
-    var canReopen = role === 'supervisor' && c.status === 'active' && summary.status === 'signed' && s && s.signedName !== null;
+    /* actions by role and status; a connection that has ended still takes the weeks inside its period */
+    var live = accepted(c);
+    var canSubmit = role === 'supervisee' && live && summary.closed && (summary.status === 'open' || summary.status === 'returned' || summary.status === 'reopened');
+    var canSign = role === 'supervisor' && live && summary.status === 'submitted';
+    var canReopen = role === 'supervisor' && live && summary.status === 'signed' && s && s.signedName !== null;
+    if (wd.ask === 'submit' && !canSubmit) wd.ask = null;
+    if (wd.ask === 'reopen' && !canReopen) wd.ask = null;
     $('wdActions').hidden = !(canSubmit || canSign || canReopen);
     $('wdSubmitBox').hidden = !canSubmit; $('wdSignBox').hidden = !canSign; $('wdReopenBox').hidden = !canReopen;
     if (canSubmit) {
-      $('wdSubmitText').textContent = (summary.status === 'open' ? 'Send this week to ' + other + ' for sign-off. ' : 'Send this week to ' + other + ' again. ') + 'The ' + plural(summary.entryCount, 'entry') + ' below ' + (summary.entryCount === 1 ? 'is' : 'are') + ' locked until they sign it or return it.';
-      $('wdSubmit').textContent = wd.arm === 'submit' ? 'Tap again to submit' : (summary.status === 'open' ? 'Submit for sign-off' : 'Submit again');
+      var locked = 'The ' + plural(summary.entryCount, 'entry') + ' below ' + (summary.entryCount === 1 ? 'is' : 'are') + ' locked until they sign it or return it.';
+      $('wdSubmitText').textContent = (summary.status === 'open' ? 'Send this week to ' + other + ' for sign-off. ' : 'Send this week to ' + other + ' again. ') + (summary.entryCount ? locked : 'There are no entries in it.');
+      $('wdSubmit').textContent = summary.status === 'open' ? 'Submit for sign-off' : 'Submit again';
+      $('wdSubmit').hidden = wd.ask === 'submit'; $('wdSubmitConfirm').hidden = wd.ask !== 'submit';
+      $('wdSubmitAsk').innerHTML = 'Submit the week of <b>' + esc(weekLabel(summary.weekStart)) + '</b>, ' + plural(summary.entryCount, 'entry') + ' and ' + hrs(summary.totalMinutes) + ' h, to ' + esc(other) + '?';
+      $('wdSubmitYes').disabled = wd.busy; $('wdSubmitNo').disabled = wd.busy;
     }
     if (canSign) {
       var sp = (sync.me && sync.me.supervisorProfile) || {};
       $('wdSignAs').textContent = 'Signing as ' + (state.name || (session && session.email) || 'you') + (sp.credentials ? ', ' + sp.credentials : '') + (sp.licenseNumber ? ' · license ' + sp.licenseNumber : '') + '. Your name, credential and license number are recorded with the week as they stand now.';
       setTimeout(function () { pads.sigWeek.resize(); }, 50);
     }
-    if (canReopen) $('wdReopen').textContent = wd.arm === 'reopen' ? 'Tap again to reopen' : 'Reopen this week';
+    if (canReopen) {
+      $('wdReopen').hidden = wd.ask === 'reopen'; $('wdReopenConfirm').hidden = wd.ask !== 'reopen';
+      $('wdReopenAsk').innerHTML = 'Reopen the signed week of <b>' + esc(weekLabel(summary.weekStart)) + '</b>? ' + esc(other) + ' can change the entries, and the week needs your signature again.';
+      $('wdReopenYes').disabled = wd.busy; $('wdReopenNo').disabled = wd.busy;
+    }
     /* history */
     var hist = d && d.submissions && d.submissions.length ? d.submissions : [];
     $('wdHistory').hidden = !hist.length;
@@ -3802,10 +4064,14 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       return '<div class="hist-row"><b>Version ' + n + '</b>' + lines.map(function (l) { return '<span>' + esc(l) + '</span>'; }).join('') + '</div>';
     }).join('');
   }
-  function armThen(kind, btn, fn) {
-    if (wd.arm !== kind) { wd.arm = kind; clearTimeout(wd.armTimer); wd.armTimer = setTimeout(function () { wd.arm = null; renderWeekSheet(); }, 4000); renderWeekSheet(); return; }
-    clearTimeout(wd.armTimer); wd.arm = null; btn.disabled = true; $('wdNote').textContent = 'One moment…';
-    fn().then(function () { btn.disabled = false; $('wdNote').textContent = ''; }, function (err) { btn.disabled = false; $('wdNote').textContent = apiMessage(err); renderWeekSheet(); });
+  /* what went wrong with an action is said beside its button, and in a toast for a phone scrolled elsewhere */
+  function weekError(msg) { var el = $('wdActErr'); el.textContent = msg || ''; el.hidden = !msg; if (msg) toast(msg); }
+  function weekMessage(err) {
+    if (err && err.code === 'week_not_closed') return 'This week has not ended yet. It can be submitted once it has.';
+    if (err && err.code === 'week_locked') return 'This week is already with the supervisor.';
+    if (err && err.code === 'not_submitted') return 'This week is not waiting for a signature any more. Go back and open it again.';
+    if (err && (err.code === 'not_active' || err.code === 'not_allowed_now')) return 'This connection no longer takes that step for this week.';
+    return apiMessage(err);
   }
   function weekAction(path, body) {
     var c = wd.conn, ws = wd.ws;
@@ -3814,24 +4080,40 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       return loadConnections().catch(function () { /* list keeps what it had */ });
     }).then(renderSides);
   }
+  /* one request at a time from this sheet; the outcome is always shown */
+  function runWeekAction(path, body, done) {
+    if (wd.busy) return;
+    wd.busy = true; weekError(''); $('wdNote').textContent = 'One moment…'; renderWeekSheet();
+    var mine = wd;
+    weekAction(path, body).then(function () {
+      mine.busy = false; mine.ask = null; if (wd === mine) { $('wdNote').textContent = ''; renderWeekSheet(); } toast(done);
+    }, function (err) {
+      mine.busy = false; mine.ask = null; if (wd === mine) { $('wdNote').textContent = ''; renderWeekSheet(); weekError(weekMessage(err)); reloadWeek(); } else toast(weekMessage(err));
+    });
+  }
   $('wdBack').addEventListener('click', function () { closeSheet('sheet-week'); wd.conn = null; });
-  $('wdSubmit').addEventListener('click', function () {
-    var btn = this;
-    armThen('submit', btn, function () { return weekAction('submit').then(function () { toast('Week submitted for sign-off'); }); });
-  });
+  $('wdSubmit').addEventListener('click', function () { wd.ask = 'submit'; weekError(''); renderWeekSheet(); });
+  $('wdSubmitNo').addEventListener('click', function () { wd.ask = null; renderWeekSheet(); });
+  $('wdSubmitYes').addEventListener('click', function () { runWeekAction('submit', null, 'Week submitted for sign-off'); });
   $('wdSign').addEventListener('click', function () {
-    var btn = this; btn.disabled = true; $('wdNote').textContent = 'Signing…';
-    weekAction('sign', { signatureImage: pads.sigWeek.image() }).then(function () { btn.disabled = false; $('wdNote').textContent = ''; toast('Week signed'); }, function (err) { btn.disabled = false; $('wdNote').textContent = apiMessage(err); });
+    var btn = this; if (wd.busy) return; btn.disabled = true;
+    var mine = wd; wd.busy = true; weekError(''); $('wdNote').textContent = 'Signing…';
+    weekAction('sign', { signatureImage: pads.sigWeek.image() }).then(function () { btn.disabled = false; mine.busy = false; $('wdNote').textContent = ''; toast('Week signed'); }, function (err) { btn.disabled = false; mine.busy = false; $('wdNote').textContent = ''; weekError(weekMessage(err)); });
   });
   $('wdReturn').addEventListener('click', function () {
-    var note = $('wdReturnNote').value.trim(); if (!note) { $('wdNote').textContent = 'Write a note on what should be fixed first.'; $('wdReturnNote').focus(); return; }
-    var btn = this; btn.disabled = true; $('wdNote').textContent = 'One moment…';
-    weekAction('return', { note: note }).then(function () { btn.disabled = false; $('wdNote').textContent = ''; toast('Week returned'); }, function (err) { btn.disabled = false; $('wdNote').textContent = apiMessage(err); });
+    var note = $('wdReturnNote').value.trim(); if (!note) { weekError('Write a note on what should be fixed first.'); $('wdReturnNote').focus(); return; }
+    var btn = this; if (wd.busy) return; btn.disabled = true;
+    var mine = wd; wd.busy = true; weekError(''); $('wdNote').textContent = 'One moment…';
+    weekAction('return', { note: note }).then(function () { btn.disabled = false; mine.busy = false; $('wdNote').textContent = ''; toast('Week returned'); }, function (err) { btn.disabled = false; mine.busy = false; $('wdNote').textContent = ''; weekError(weekMessage(err)); });
   });
   $('wdReopen').addEventListener('click', function () {
-    var reason = $('wdReopenReason').value.trim(); if (!reason) { $('wdNote').textContent = 'Write the reason first.'; $('wdReopenReason').focus(); return; }
-    var btn = this;
-    armThen('reopen', btn, function () { return weekAction('reopen', { reason: reason }).then(function () { toast('Week reopened'); }); });
+    var reason = $('wdReopenReason').value.trim(); if (!reason) { weekError('Write the reason first.'); $('wdReopenReason').focus(); return; }
+    wd.ask = 'reopen'; weekError(''); renderWeekSheet();
+  });
+  $('wdReopenNo').addEventListener('click', function () { wd.ask = null; renderWeekSheet(); });
+  $('wdReopenYes').addEventListener('click', function () {
+    var reason = $('wdReopenReason').value.trim(); if (!reason) { wd.ask = null; renderWeekSheet(); weekError('Write the reason first.'); return; }
+    runWeekAction('reopen', { reason: reason }, 'Week reopened');
   });
   window.addEventListener('resize', function () { if (!$('sheet-week').hidden && !$('wdSignBox').hidden) pads.sigWeek.resize(); });
 
@@ -3869,11 +4151,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   /* the accepted connection (running or ended) that covers an entry, or null when the entry is the owner's alone */
   function coveringConnForEntry(e) {
     if (!e || !e.sup) return null;
-    var u = sync.ids.sup[e.sup]; if (!u) return null;
-    return conns.filter(function (c) {
-      return c.role === 'supervisee' && (c.status === 'active' || c.status === 'ended') && c.supervisorRecordId === u &&
-        (!c.startedOn || e.date >= c.startedOn) && (!c.endedOn || e.date <= c.endedOn);
-    })[0] || null;
+    return connForDate(e.sup, e.date);
   }
   function entryLabel(e) { var c = cat(e.cat); return hrs(e.minutes) + ' h ' + (c ? c.name : e.cat) + (e.sub ? ' (' + e.sub + ')' : '') + ' entry of ' + fmtIso(e.date); }
 
@@ -4140,7 +4418,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   function openSites(from) {
     stFrom = from || 'settings';
     $('stIntro').textContent = stFrom === 'sv' ? 'The places where supervisees work with you. You pick from this list when you connect with a supervisee, and each hour they log under you carries the site.'
-      : 'The places where your hours happen. Tick which sites each supervisor covers under Settings, Supervisors; a supervisor connected in Praxis Plus names the sites for you.';
+      : 'The places where you see clients. Add each place once. To say which site goes with which supervisor, open Settings, Supervisors and tap Sites on their card. A supervisor who is connected with you in Praxis Plus chooses the sites for you.';
     renderSites(); openSheet('sheet-sites');
   }
   function renderSites() {
@@ -4405,7 +4683,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     syncNow('sites').catch(function () { /* the request below says what is wrong */ }).then(function () {
       if (cns.mode === 'accept') return acceptAsSupervisor(c.id, uuids);
       return api('/v1/connections/' + c.id, { method: 'PATCH', body: { siteIds: uuids } }).then(function (r) {
-        if (r && r.connection) { for (var i = 0; i < conns.length; i++) if (conns[i].id === c.id) conns[i] = r.connection; saveConns(); if (det.conn && det.conn.id === c.id) { det.conn = r.connection; renderSvDetail(); } }
+        if (r && r.connection) { for (var i = 0; i < conns.length; i++) if (conns[i].id === c.id) conns[i] = r.connection; saveConns(); if (det.conn && det.conn.id === c.id) { det.conn = r.connection; renderSvDetail(); } if (co.id === c.id && !$('sheet-conn').hidden) renderConn(); }
         toast('Sites saved');
       });
     }).then(function () { closeSheet('sheet-connsites'); cns.conn = null; }, function (err) { btn.disabled = false; $('cnsStatus').textContent = apiMessage(err); });
