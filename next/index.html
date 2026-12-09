@@ -563,6 +563,16 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .rem-none{font-size:14px;color:var(--ink-2);padding:4px 0 10px;margin:0}
 .rem-add{margin-top:2px}
 .sc-rem{font-size:13px;color:var(--ink-2);margin-top:6px}
+.em-row{padding:12px 0;border-top:1px solid var(--line)}
+.em-row:first-child{border-top:0;padding-top:2px}
+.em-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.em-addr{font-size:15px;font-weight:500;min-width:0;overflow-wrap:anywhere}
+.em-code{display:flex;gap:8px;margin-top:8px}
+.em-code input{flex:1;min-width:0;margin:0;letter-spacing:.12em}
+.em-code .btn-sm{min-height:44px}
+.em-acts{display:flex;gap:18px;margin-top:4px}
+.em-acts button{min-height:36px;font-size:14px;font-weight:500;color:var(--brand-2)}
+.em-acts button.rm{color:var(--danger)}
 .hist-row span{color:var(--ink-2)}
 
 /* Wider screens. The phone layout above is the base and is left alone below 700px.
@@ -1554,7 +1564,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <section class="panel" id="coRemPanel">
       <div class="panel-head"><h2>Reminders</h2></div>
       <p class="fine" id="coRemIntro" style="margin-bottom:8px"></p>
-      <div class="seg" id="coRemMode" role="group" aria-label="Which reminders this supervisee gets from you"><button type="button" data-mode="all">Same as everyone</button><button type="button" data-mode="own">Set for this supervisee</button></div>
+      <div class="seg" id="coRemMode" role="group" aria-label="Which reminders this supervisee gets from you"><button type="button" data-mode="all">Same as everyone</button><button type="button" data-mode="own">Their own list</button></div>
       <div id="coRemBody"></div>
       <p class="fine" id="coRemOff" hidden style="margin-top:8px"></p>
     </section>
@@ -1601,12 +1611,34 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   </div>
 </div>
 
+<div class="sheet" id="sheet-emails" hidden role="dialog" aria-modal="true" aria-labelledby="emTitle">
+  <div class="sheet-top wrap"><button class="link" id="emBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="emTitle">Email addresses</h2><span></span></div>
+  <div class="sheet-body wrap">
+    <section class="panel">
+      <div class="panel-head"><h2>Your addresses</h2></div>
+      <div id="emList"></div>
+    </section>
+    <section class="panel" id="emAddPanel">
+      <div class="panel-head"><h2>Add an address</h2></div>
+      <p class="fine" style="margin-bottom:10px">A supervisor or a supervisee may send you a request at another address of yours, such as a school or a work address. Add it here and confirm it with the code sent to it, and requests typed with that address reach this account. Notices and reminders keep going to the address you sign in with.</p>
+      <input type="email" id="emNew" placeholder="Another address of yours" aria-label="Another address of yours" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" style="margin:0 0 6px">
+      <button class="primary" id="emAdd">Send the code</button>
+    </section>
+    <p class="fine" id="emLimit" hidden>An account holds up to five more addresses. Remove one to add another.</p>
+    <p class="fine" id="emStatus" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
 <!-- ACCOUNT: who is signed in, and signing out (opened from the header) -->
 <div class="sheet" id="sheet-me" hidden role="dialog" aria-modal="true" aria-labelledby="meTitle">
   <div class="sheet-top wrap"><button class="link" id="meBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="meTitle">Account</h2><span></span></div>
   <div class="sheet-body wrap">
     <section class="panel">
       <div class="facts" id="meFacts"></div>
+    </section>
+    <section class="panel">
+      <div class="list"><button class="list-row" id="meEmails">Email addresses<small id="meEmailsSub"></small></button></div>
+      <p class="fine" style="margin-top:8px">Add a school or work address, so a request sent there reaches this account.</p>
     </section>
     <button class="danger" id="meSignOut">Sign out</button>
     <div class="confirm stop" id="meConfirm" hidden>
@@ -3607,7 +3639,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       if (sync.userId && sync.userId !== me.user.id) {
         /* a different account on this phone (or the same login after the server's data was cleared):
            what the phone holds belongs to someone else, so start clean */
-        state = freshState(); saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); first = true; switched = true; changed = true;
+        state = freshState(); saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; first = true; switched = true; changed = true;
       }
       sync.userId = me.user.id;
       sync.me = { profiles: me.profiles || { supervisee: !me.needsBootstrap, supervisor: false }, supervisorProfile: me.supervisorProfile || null, counts: me.connections || null };
@@ -3852,7 +3884,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     auth.signOut();
     var keep = { palette: state.palette, chart: state.chart, step: state.step, supWeeks: state.supWeeks };
     state = freshState(); state.palette = keep.palette; state.chart = keep.chart; state.step = keep.step; state.supWeeks = keep.supWeeks;
-    saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); rememberSide('logbook');
+    saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; rememberSide('logbook');
     dayOpen = {}; filterCat = 'all'; openCat = null; moveOpen = null; rmArm = null; supMoveOpen = null;
     renderAll(); go('dashboard'); showAccount('welcome');
   }
@@ -5409,6 +5441,109 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   $('coRemBody').addEventListener('click', onConnRemEdit);
   $('coRemBody').addEventListener('change', onConnRemEdit);
+
+  /* ---------- more email addresses ----------
+     A request to connect is sent to an address. A person who is reached at more than one (a school
+     address, a work address) adds the others here and proves each with a code sent to it. A request
+     typed with any of them then lands on this account. The list lives on the server and is read when
+     the Account page or this page opens. */
+  var MAX_MORE_EMAILS = 5;
+  var em = { list: [], busy: false, ask: null };
+  function emailMessage(err) {
+    var by = {
+      email_exists: 'That address is already on your account.',
+      email_in_use: 'That address belongs to a Praxis Plus account. Sign in with it, or use a different address.',
+      code_just_sent: 'A code was sent a moment ago. Give it a minute, then ask for a new one.',
+      too_many_codes: 'Too many codes were sent to that address today. Try again tomorrow.',
+      too_many_addresses: 'An account holds up to five more addresses. Remove one to add another.',
+      wrong_code: 'That is not the code. Check the message and try again.',
+      code_expired: 'That code has run out. Send a new one.',
+      code_locked: 'Too many wrong codes. Send a new one.',
+      already_verified: 'That address is already confirmed.',
+      primary_email: 'The address you sign in with stays on the account.'
+    };
+    return (err && by[err.code]) || apiMessage(err);
+  }
+  function loadEmails() { return api('/v1/emails').then(function (r) { em.list = (r && r.emails) || []; return em.list; }); }
+  function moreEmails() { return em.list.filter(function (e) { return !e.primary; }); }
+  function emailsSummary() {
+    var more = moreEmails(), waiting = more.filter(function (e) { return !e.verified; }).length;
+    if (!more.length) return 'Only the one you sign in with';
+    return more.length + (more.length === 1 ? ' more address' : ' more addresses') + (waiting ? ' \u00b7 ' + waiting + ' to confirm' : '');
+  }
+  function renderEmailsSummary() { $('meEmailsSub').textContent = emailsSummary(); }
+  function openEmails() {
+    em.ask = null; $('emStatus').textContent = ''; $('emNew').value = '';
+    renderEmails(); openSheet('sheet-emails');
+    loadEmails().then(function () { renderEmailsSummary(); if (!$('sheet-emails').hidden && !em.busy) renderEmails(); }, function (err) { $('emStatus').textContent = emailMessage(err); });
+  }
+  function codeLine(e) {
+    if (!e.codeExpiresAt) return 'The code for this address has run out. Send a new one.';
+    var t = new Date(e.codeExpiresAt);
+    return 'Enter the 6-digit code that was sent to this address. It works until ' + t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.';
+  }
+  function renderEmails() {
+    /* a code being typed stays in its box through a redraw */
+    var typed = {};
+    document.querySelectorAll('#emList input[data-code]').forEach(function (i) { typed[i.dataset.code] = i.value; });
+    var list = em.list.length ? em.list : (session ? [{ id: '', email: session.email, primary: true, verified: true, codeExpiresAt: null }] : []);
+    $('emList').innerHTML = list.map(function (e) {
+      var pill = e.primary ? '<span class="pill">Sign-in</span>' : e.verified ? '<span class="pill">Confirmed</span>' : '<span class="pill muted">Not confirmed</span>';
+      var html = '<div class="em-row"><div class="em-head"><span class="em-addr">' + esc(e.email) + '</span>' + pill + '</div>';
+      if (e.primary) return html + '</div>';
+      if (!e.verified) {
+        html += '<p class="fine" style="margin-top:6px">' + esc(codeLine(e)) + '</p>' +
+          (e.codeExpiresAt ? '<div class="em-code"><input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="6-digit code" aria-label="Code for ' + esc(e.email) + '" data-code="' + e.id + '" value="' + esc(typed[e.id] || '') + '"><button type="button" class="btn-sm fill" data-confirm="' + e.id + '">Confirm</button></div>' : '');
+      }
+      if (em.ask === e.id) {
+        html += '<div class="confirm stop"><p>Remove <b>' + esc(e.email) + '</b>?' + (e.verified ? ' A request typed with it will no longer reach this account. What already reached it stays.' : '') + '</p>' +
+          '<div class="btns"><button type="button" class="btn-sm stop" data-remove-yes="' + e.id + '">Yes, remove it</button><button type="button" class="btn-sm" data-remove-no="1">Keep it</button></div></div>';
+      } else {
+        html += '<div class="em-acts">' + (e.verified ? '' : '<button type="button" data-resend="' + e.id + '">Send a new code</button>') + '<button type="button" class="rm" data-remove="' + e.id + '">Remove</button></div>';
+      }
+      return html + '</div>';
+    }).join('');
+    var full = moreEmails().length >= MAX_MORE_EMAILS;
+    $('emAddPanel').hidden = full; $('emLimit').hidden = !full;
+    $('emAdd').disabled = em.busy;
+    document.querySelectorAll('#emList button').forEach(function (b) { b.disabled = em.busy; });
+  }
+  /* one request at a time; the list the server sends back replaces the one shown */
+  function emailCall(path, body, said) {
+    if (em.busy) return Promise.resolve(null);
+    em.busy = true; $('emStatus').textContent = ''; renderEmails();
+    return api(path, { method: 'POST', body: body || {} }).then(function (r) {
+      em.busy = false;
+      if (r && r.emails) em.list = r.emails;
+      em.ask = null; renderEmails(); renderEmailsSummary();
+      if (said) toast(typeof said === 'function' ? said(r) : said);
+      return r;
+    }, function (err) { em.busy = false; renderEmails(); $('emStatus').textContent = emailMessage(err); return null; });
+  }
+  $('emAdd').addEventListener('click', function () {
+    var email = $('emNew').value.trim().toLowerCase();
+    if (!validEmail(email)) { $('emStatus').textContent = 'Enter the address in full, like name@school.edu.'; $('emNew').focus(); return; }
+    emailCall('/v1/emails', { email: email }, 'Code sent to ' + email).then(function (r) { if (r) $('emNew').value = ''; });
+  });
+  $('emList').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b || em.busy) return;
+    if (b.dataset.confirm) {
+      var box = document.querySelector('#emList input[data-code="' + b.dataset.confirm + '"]'), code = box ? box.value.replace(/\D/g, '') : '';
+      if (code.length !== 6) { $('emStatus').textContent = 'The code has six digits.'; if (box) box.focus(); return; }
+      emailCall('/v1/emails/' + b.dataset.confirm + '/verify', { code: code }, function (r) {
+        return r.attached ? 'Address confirmed. ' + plural(r.attached, 'request') + ' ' + (r.attached === 1 ? 'was' : 'were') + ' waiting for you.' : 'Address confirmed';
+      }).then(function (r) { if (r && r.attached) afterConnChange(); });
+      return;
+    }
+    if (b.dataset.resend) { emailCall('/v1/emails/' + b.dataset.resend + '/resend', {}, 'A new code is on its way'); return; }
+    if (b.dataset.remove) { em.ask = b.dataset.remove; renderEmails(); return; }
+    if (b.dataset.removeNo) { em.ask = null; renderEmails(); return; }
+    if (b.dataset.removeYes) emailCall('/v1/emails/' + b.dataset.removeYes + '/remove', {}, 'Address removed');
+  });
+  $('emBack').addEventListener('click', function () { closeSheet('sheet-emails'); });
+  $('meEmails').addEventListener('click', openEmails);
+  /* the Account page shows how many there are */
+  $('acctBtn').addEventListener('click', function () { renderEmailsSummary(); loadEmails().then(renderEmailsSummary, function () { /* the last count stands */ }); });
 
   /* ---------- boot ---------- */
   applyPalette();
