@@ -573,6 +573,26 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .em-acts{display:flex;gap:18px;margin-top:4px}
 .em-acts button{min-height:36px;font-size:14px;font-weight:500;color:var(--brand-2)}
 .em-acts button.rm{color:var(--danger)}
+/* documents on the account */
+.dc-row{padding:12px 0;border-top:1px solid var(--line)}
+.dc-row:first-child{border-top:0;padding-top:2px}
+.dc-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dc-name{font-size:15px;font-weight:500;min-width:0;overflow-wrap:anywhere}
+.dc-meta{font-size:13.5px;color:var(--ink-2);line-height:1.5;margin:2px 0 0}
+.dc-meta .pill{margin-left:6px;vertical-align:1px}
+.dc-form{display:flex;flex-direction:column;gap:10px}
+.dc-form input,.dc-form select{margin:0}
+.dc-form .lab input{margin-top:6px}
+.dc-form .grid2 > *{min-width:0}
+.dc-form input[type="date"]{min-width:0;padding-inline:8px;font-size:15px}
+.dc-form .seg{display:flex}
+.dc-form .seg button{flex:1}
+.dc-file{font-size:14px;color:var(--ink);overflow-wrap:anywhere;margin:0}
+.dc-file small{display:block;color:var(--ink-2);font-size:13px}
+.dc-prog .bar{margin-top:0}
+.dc-prog p{margin:6px 0 0}
+.dc-row .dc-form{margin-top:10px}
+.dc-row .dc-form .btns{display:flex;gap:8px}
 .hist-row span{color:var(--ink-2)}
 
 /* Wider screens. The phone layout above is the base and is left alone below 700px.
@@ -852,6 +872,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <div class="list">
       <div class="list-row plain">Signed in as<small id="acctEmail"></small></div>
       <button class="list-row" id="openNotif">Notifications<small id="notifSummary"></small></button>
+      <button class="list-row" id="openDocs">Documents<small id="docsSummary"></small></button>
       <button class="list-row" id="goSupervising">Supervising<small id="goSupervisingSub"></small></button>
       <button class="list-row" id="syncNow">Sync<small id="syncStatus"></small></button>
       <button class="list-row" id="signOut">Sign out<small>Your logbook stays in your account</small></button>
@@ -906,6 +927,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <div class="list">
       <div class="list-row plain">Signed in as<small id="svAcctEmail"></small></div>
       <button class="list-row" id="svOpenNotif">Notifications<small id="svNotifSummary"></small></button>
+      <button class="list-row" id="svOpenDocs">Documents<small id="svDocsSummary"></small></button>
       <button class="list-row" id="svGoLogbook">My logbook<small id="svGoLogbookSub"></small></button>
       <button class="list-row" id="svSyncNow">Refresh<small id="svSyncStatus"></small></button>
       <button class="list-row" id="svSignOut">Sign out<small>Your connections stay in your account</small></button>
@@ -1629,6 +1651,37 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   </div>
 </div>
 
+<!-- DOCUMENTS: a license, a certificate or another file kept on the account -->
+<div class="sheet" id="sheet-docs" hidden role="dialog" aria-modal="true" aria-labelledby="dcTitle">
+  <div class="sheet-top wrap"><button class="link" id="dcBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="dcTitle">Documents</h2><span></span></div>
+  <div class="sheet-body wrap">
+    <section class="panel">
+      <div class="panel-head"><h2>On your account</h2></div>
+      <div id="dcList"></div>
+    </section>
+    <section class="panel" id="dcAddPanel">
+      <div class="panel-head"><h2>Add a document</h2></div>
+      <p class="fine" style="margin-bottom:12px">A copy of your license, a certificate, or another file you want kept with your account. Files are stored encrypted, and only you can open what you add here. <span id="dcTakes"></span></p>
+      <div class="dc-form">
+        <div class="seg lg" id="dcKind" role="group" aria-label="Kind of document"><button type="button" data-kind="license" aria-pressed="true">License</button><button type="button" data-kind="certificate" aria-pressed="false">Certificate</button><button type="button" data-kind="other" aria-pressed="false">Other</button></div>
+        <input type="text" id="dcName" placeholder="Name, such as LPC license" aria-label="Name of the document" maxlength="120" autocomplete="off">
+        <div class="grid2">
+          <label class="lab">Valid from (optional)<input type="date" id="dcFrom"></label>
+          <label class="lab">Valid until (optional)<input type="date" id="dcUntil"></label>
+        </div>
+        <input type="file" id="dcFile" hidden aria-label="The file">
+        <button type="button" class="secondary" id="dcPick">Choose the file</button>
+        <p class="dc-file" id="dcPicked" hidden></p>
+        <div class="dc-prog" id="dcProg" hidden><div class="bar"><div class="fill" id="dcBar" style="width:0"></div></div><p class="fine" id="dcProgText"></p></div>
+        <button class="primary" id="dcAdd" style="margin-top:0">Add the document</button>
+      </div>
+    </section>
+    <p class="fine" id="dcOff" hidden>Documents are not switched on yet. What is already on your account stays there.</p>
+    <p class="fine" id="dcLimit" hidden></p>
+    <p class="fine" id="dcStatus" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
 <!-- ACCOUNT: who is signed in, and signing out (opened from the header) -->
 <div class="sheet" id="sheet-me" hidden role="dialog" aria-modal="true" aria-labelledby="meTitle">
   <div class="sheet-top wrap"><button class="link" id="meBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="meTitle">Account</h2><span></span></div>
@@ -2184,6 +2237,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     rememberSide(sv ? 'supervising' : 'logbook');
     if (v === 'progress' || (v === 'dashboard' && isWide())) renderProgress();
     if (v === 'settings') renderSettings();
+    if (v === 'settings' || v === 'sv-settings') refreshDocuments();
     if (v === 'entries') renderLedger();
     if (v === 'dashboard') refreshConnections();
     if (v === 'sv-home') { renderSv(); refreshConnections(true); }
@@ -3301,7 +3355,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         storeTokens(session.email, r.AuthenticationResult);
       }, function (err) {
         /* the refresh token itself is dead: expired or revoked. Keep the logbook, drop the session. */
-        if (err.code === 'NotAuthorizedException') { saveSession(null); throw signedOutError(); }
+        if (err.code === 'NotAuthorizedException') { saveSession(null); sessionEnded(); throw signedOutError(); }
         throw err;
       });
     },
@@ -3313,6 +3367,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     }
   };
   function signedOutError() { var e = new Error('Signed out'); e.code = 'SignedOut'; return e; }
+  /* A session that can no longer be renewed ends here, whichever request found out (the sync, or a list a
+     page asks for when it opens). The person is asked to sign in again; the logbook on the phone stays. */
+  function sessionEnded() { showAccount('signin', 'Your session ended. Sign in again to keep syncing.'); }
   function authMessage(err) {
     var c = (err && err.code) || '';
     if (c === 'NotAuthorizedException') return 'That email and password don’t match.';
@@ -3639,7 +3696,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       if (sync.userId && sync.userId !== me.user.id) {
         /* a different account on this phone (or the same login after the server's data was cleared):
            what the phone holds belongs to someone else, so start clean */
-        state = freshState(); saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; first = true; switched = true; changed = true;
+        state = freshState(); saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; clearDocuments(); first = true; switched = true; changed = true;
       }
       sync.userId = me.user.id;
       sync.me = { profiles: me.profiles || { supervisee: !me.needsBootstrap, supervisor: false }, supervisorProfile: me.supervisorProfile || null, counts: me.connections || null };
@@ -3884,7 +3941,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     auth.signOut();
     var keep = { palette: state.palette, chart: state.chart, step: state.step, supWeeks: state.supWeeks };
     state = freshState(); state.palette = keep.palette; state.chart = keep.chart; state.step = keep.step; state.supWeeks = keep.supWeeks;
-    saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; rememberSide('logbook');
+    saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; clearDocuments(); rememberSide('logbook');
     dayOpen = {}; filterCat = 'all'; openCat = null; moveOpen = null; rmArm = null; supMoveOpen = null;
     renderAll(); go('dashboard'); showAccount('welcome');
   }
@@ -5544,6 +5601,264 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   $('meEmails').addEventListener('click', openEmails);
   /* the Account page shows how many there are */
   $('acctBtn').addEventListener('click', function () { renderEmailsSummary(); loadEmails().then(renderEmailsSummary, function () { /* the last count stands */ }); });
+  /* ---------- documents ----------
+     A license, a certificate or another file a person keeps with their account. The server makes
+     the record and answers with a link made for that one file; the browser sends the file straight
+     to where files are kept, tells the server it is up, and the server looks at what arrived before
+     it lists it. Opening goes the same way round: the server hands out a link that works for two
+     minutes. The list is read from the server each time; none of it is kept on the phone. */
+  var DOC_KINDS = { license: 'License', certificate: 'Certificate', other: 'Other' };
+  var DOC_FORMATS = { 'application/pdf': 'PDF', 'image/jpeg': 'JPG', 'image/png': 'PNG', 'image/tiff': 'TIFF', 'image/heic': 'HEIC', 'image/heif': 'HEIF' };
+  /* what a browser shows in a tab; the other kinds are handed over as a download */
+  var DOC_SHOWN = { 'application/pdf': true, 'image/jpeg': true, 'image/png': true };
+  var dc = freshDocuments();
+  function freshDocuments() {
+    return {
+      list: [], known: false, at: 0, enabled: true, maxBytes: 20 * 1024 * 1024, maxDocuments: 100,
+      types: { 'application/pdf': ['pdf'], 'image/jpeg': ['jpg', 'jpeg'], 'image/png': ['png'], 'image/tiff': ['tif', 'tiff'], 'image/heic': ['heic'], 'image/heif': ['heif'] },
+      busy: false, ask: null, edit: null, kind: 'license', file: null, sent: null
+    };
+  }
+  function clearDocuments() { dc = freshDocuments(); renderDocsSummaries(); }
+  function fileSize(n) { return n >= 1048576 ? (Math.round(n / 104857.6) / 10) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  function docMessage(err) {
+    var by = {
+      file_type: 'That kind of file is not taken. Use a PDF, JPG, PNG, TIFF or HEIC.',
+      file_too_large: 'That file is over ' + fileSize(dc.maxBytes) + '. Choose a smaller one.',
+      bad_dates: 'The valid-until date is before the valid-from date.',
+      too_many_documents: 'An account holds up to ' + dc.maxDocuments + ' documents. Remove one to add another.',
+      documents_off: 'Documents are not switched on yet.',
+      not_uploaded: 'The file did not arrive. Add it again.',
+      wrong_file: 'That file is not what its name says it is, so it was not kept. Check the file and add it again.',
+      upload_failed: 'The file did not go up. Check the connection and try again.'
+    };
+    if (err && by[err.code]) return by[err.code];
+    if (err && err.status === 404) return 'That document is no longer on your account.';
+    return apiMessage(err);
+  }
+  /* the type a file is sent as: by the ending of its name, then by what the device says it is */
+  function docFileType(file) {
+    var ending = ((/\.([A-Za-z0-9]+)$/.exec(file.name) || [])[1] || '').toLowerCase(), found = '';
+    Object.keys(dc.types).forEach(function (t) { if (dc.types[t].indexOf(ending) >= 0) found = t; });
+    return found || (dc.types[file.type] ? file.type : '');
+  }
+  function docValidity(d) {
+    if (d.validFrom && d.validUntil) return 'Valid ' + fmtIso(d.validFrom) + ' to ' + fmtIso(d.validUntil);
+    if (d.validUntil) return 'Valid until ' + fmtIso(d.validUntil);
+    if (d.validFrom) return 'Valid from ' + fmtIso(d.validFrom);
+    return '';
+  }
+  /* the last valid day is still a valid day */
+  function docExpired(d) { return !!d.validUntil && d.validUntil < iso(todayDate()); }
+  function docsSummary() {
+    if (!dc.known) return '';
+    if (!dc.list.length) return 'None added';
+    var out = dc.list.filter(docExpired).length;
+    return plural(dc.list.length, 'document') + (out ? ' · ' + out + ' expired' : '');
+  }
+  function renderDocsSummaries() { var t = docsSummary(); $('docsSummary').textContent = t; $('svDocsSummary').textContent = t; }
+  function loadDocuments() {
+    return api('/v1/documents').then(function (r) {
+      if (r) {
+        dc.list = r.documents || []; dc.known = true; dc.at = Date.now(); dc.enabled = r.enabled !== false;
+        if (r.maxBytes) dc.maxBytes = r.maxBytes;
+        if (r.maxDocuments) dc.maxDocuments = r.maxDocuments;
+        if (r.types) dc.types = r.types;
+      }
+      renderDocsSummaries();
+      return dc.list;
+    });
+  }
+  /* The Settings pages show how many there are: asked for when one opens or a sync finishes while one is
+     showing, at most once a minute. It waits for a session that is good as it stands; renewing one that
+     has run out is the sync's job, which also tells the person when it cannot be renewed. */
+  function refreshDocuments() {
+    if (!signedIn() || Date.now() >= session.expiresAt || dc.busy || (dc.at && Date.now() - dc.at < 60000)) return;
+    dc.at = Date.now();
+    loadDocuments().catch(function () { /* the last count stands */ });
+  }
+  onSyncChange(function () { if (!syncing && (!$('view-settings').hidden || !$('view-sv-settings').hidden)) refreshDocuments(); });
+
+  function docRowHtml(d) {
+    var valid = docValidity(d), e = dc.edit && dc.edit.id === d.id ? dc.edit : null;
+    var html = '<div class="dc-row"><div class="dc-head"><span class="dc-name">' + esc(d.title) + '</span><span class="pill">' + DOC_KINDS[d.kind] + '</span></div>' +
+      '<p class="dc-meta">' + esc((DOC_FORMATS[d.contentType] || 'File') + ' · ' + fileSize(d.bytes) + ' · added ' + fmtDateLong(new Date(d.addedAt))) + '</p>';
+    if (valid) html += '<p class="dc-meta">' + esc(valid) + (docExpired(d) ? '<span class="pill warn">Expired</span>' : '') + '</p>';
+    if (e) {
+      html += '<div class="dc-form">' +
+        '<input type="text" data-edit="title" maxlength="120" autocomplete="off" aria-label="Name of the document" value="' + esc(e.title) + '">' +
+        '<select data-edit="kind" aria-label="Kind of document">' + Object.keys(DOC_KINDS).map(function (k) { return '<option value="' + k + '"' + (k === e.kind ? ' selected' : '') + '>' + DOC_KINDS[k] + '</option>'; }).join('') + '</select>' +
+        '<div class="grid2"><label class="lab">Valid from<input type="date" data-edit="validFrom" value="' + esc(e.validFrom || '') + '"></label><label class="lab">Valid until<input type="date" data-edit="validUntil" value="' + esc(e.validUntil || '') + '"></label></div>' +
+        '<div class="btns"><button type="button" class="btn-sm fill" data-save="' + d.id + '">Save</button><button type="button" class="btn-sm" data-cancel="1">Cancel</button></div></div>';
+    } else if (dc.ask === d.id) {
+      html += '<div class="confirm stop"><p>Remove <b>' + esc(d.title) + '</b>? It leaves your list and can no longer be opened.</p>' +
+        '<div class="btns"><button type="button" class="btn-sm stop" data-remove-yes="' + d.id + '">Yes, remove it</button><button type="button" class="btn-sm" data-remove-no="1">Keep it</button></div></div>';
+    } else {
+      html += '<div class="em-acts"><button type="button" data-view="' + d.id + '">' + (DOC_SHOWN[d.contentType] ? 'View' : 'Download') + '</button><button type="button" data-change="' + d.id + '">Edit</button><button type="button" class="rm" data-remove="' + d.id + '">Remove</button></div>';
+    }
+    return html + '</div>';
+  }
+  /* what is being typed into a row's fields outlives a redraw */
+  function readDocEdit() {
+    if (!dc.edit) return;
+    document.querySelectorAll('#dcList [data-edit]').forEach(function (f) { dc.edit[f.dataset.edit] = f.value; });
+  }
+  function renderDocProgress() {
+    var going = dc.sent !== null;
+    $('dcProg').hidden = !going;
+    if (!going) return;
+    $('dcBar').style.width = Math.round(dc.sent * 100) + '%';
+    $('dcProgText').textContent = dc.sent >= 1 ? 'Checking the file…' : 'Sending the file… ' + Math.round(dc.sent * 100) + '%';
+  }
+  function renderDocuments() {
+    readDocEdit();
+    $('dcList').innerHTML = dc.list.length ? dc.list.map(docRowHtml).join('') : '<p class="rem-none" style="padding-bottom:0">' + (dc.known ? 'Nothing added yet.' : '') + '</p>';
+    var full = dc.list.length >= dc.maxDocuments;
+    $('dcAddPanel').hidden = !dc.enabled || full;
+    $('dcOff').hidden = dc.enabled;
+    $('dcLimit').hidden = !dc.enabled || !full;
+    $('dcLimit').textContent = docMessage({ code: 'too_many_documents' });
+    $('dcTakes').textContent = 'It takes a PDF, JPG, PNG, TIFF or HEIC file of up to ' + fileSize(dc.maxBytes) + '.';
+    document.querySelectorAll('#dcKind button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.kind === dc.kind ? 'true' : 'false'); });
+    $('dcPicked').hidden = !dc.file;
+    $('dcPicked').innerHTML = dc.file ? esc(dc.file.name) + '<small>' + fileSize(dc.file.size) + '</small>' : '';
+    $('dcPick').textContent = dc.file ? 'Choose a different file' : 'Choose the file';
+    $('dcAdd').textContent = dc.busy && dc.sent !== null ? 'Adding…' : 'Add the document';
+    renderDocProgress();
+    document.querySelectorAll('#sheet-docs .sheet-body button, #sheet-docs .sheet-body input, #sheet-docs .sheet-body select').forEach(function (b) { b.disabled = dc.busy; });
+  }
+  function resetDocForm() {
+    dc.kind = 'license'; dc.file = null; dc.sent = null;
+    $('dcName').value = ''; $('dcFrom').value = ''; $('dcUntil').value = ''; $('dcFile').value = '';
+  }
+  function openDocuments() {
+    dc.ask = null; dc.edit = null; $('dcStatus').textContent = '';
+    resetDocForm(); renderDocuments(); openSheet('sheet-docs');
+    loadDocuments().then(function () { if (!$('sheet-docs').hidden && !dc.busy) renderDocuments(); }, function (err) {
+      /* a server from before documents were built */
+      if (err && err.status === 404) { dc.enabled = false; dc.known = true; renderDocuments(); return; }
+      $('dcStatus').textContent = docMessage(err);
+    });
+  }
+
+  /* the file goes to the address the server gave, with the headers it gave, and nowhere else */
+  function sendFile(target, file, onPart) {
+    return new Promise(function (resolve, reject) {
+      var failed = function () { var err = new Error('the file was not taken'); err.code = 'upload_failed'; reject(err); };
+      var x = new XMLHttpRequest();
+      x.open(target.method || 'PUT', target.url);
+      Object.keys(target.headers || {}).forEach(function (h) { x.setRequestHeader(h, target.headers[h]); });
+      x.upload.onprogress = function (ev) { if (ev.lengthComputable && ev.total) onPart(Math.min(ev.loaded / ev.total, 0.99)); };
+      x.onload = function () { if (x.status >= 200 && x.status < 300) resolve(); else failed(); };
+      x.onerror = failed; x.onabort = failed; x.ontimeout = failed;
+      x.send(file);
+    });
+  }
+  function addDocument() {
+    if (dc.busy) return;
+    var say = function (t) { $('dcStatus').textContent = t; };
+    var title = $('dcName').value.trim(), from = $('dcFrom').value || null, until = $('dcUntil').value || null, file = dc.file;
+    say('');
+    if (!title) { say('Give the document a name.'); $('dcName').focus(); return; }
+    if (!file) { say('Choose the file to add.'); return; }
+    var type = docFileType(file);
+    if (!type) { say(docMessage({ code: 'file_type' })); return; }
+    if (!file.size) { say('That file is empty. Choose another.'); return; }
+    if (file.size > dc.maxBytes) { say(docMessage({ code: 'file_too_large' })); return; }
+    if (from && until && until < from) { say(docMessage({ code: 'bad_dates' })); return; }
+    var name = file.name.replace(/[\\\/\u0000-\u001f]/g, '_'), made = null;
+    if (name.length > 200) name = name.slice(-200);
+    dc.busy = true; dc.sent = 0; dc.ask = null; dc.edit = null; renderDocuments();
+    api('/v1/documents', { method: 'POST', body: { kind: dc.kind, title: title, fileName: name, contentType: type, bytes: file.size, validFrom: from, validUntil: until } }).then(function (r) {
+      made = r.document;
+      return sendFile(r.upload, file, function (part) { dc.sent = part; renderDocProgress(); });
+    }).then(function () {
+      dc.sent = 1; renderDocProgress();
+      return api('/v1/documents/' + made.id + '/complete', { method: 'POST', body: {} });
+    }).then(function (r) {
+      /* it is on the account now; if the list cannot be read back, the new one is shown at the top */
+      return loadDocuments().catch(function () { dc.list = [r.document].concat(dc.list); renderDocsSummaries(); });
+    }).then(function () {
+      dc.busy = false; resetDocForm(); renderDocuments(); toast('Document added');
+    }, function (err) {
+      dc.busy = false; dc.sent = null; renderDocuments(); say(docMessage(err));
+    });
+  }
+  /* one change at a time; the list is read again after each */
+  function docCall(path, opts, said) {
+    if (dc.busy) return Promise.resolve(null);
+    dc.busy = true; $('dcStatus').textContent = ''; renderDocuments();
+    return api(path, opts).then(function (r) {
+      if (r && r.documents) { dc.list = r.documents; return r; }
+      return loadDocuments().then(function () { return r; }, function () { return r; });
+    }).then(function (r) {
+      dc.busy = false; dc.ask = null; dc.edit = null; renderDocuments(); renderDocsSummaries(); toast(said);
+      return r;
+    }, function (err) {
+      dc.busy = false; renderDocuments(); $('dcStatus').textContent = docMessage(err);
+      /* gone from the account on another device: show the list as it is now */
+      if (err && err.status === 404) loadDocuments().then(function () { dc.ask = null; dc.edit = null; if (!dc.busy) renderDocuments(); }, function () { /* the message stands */ });
+      return null;
+    });
+  }
+  function openDocumentFile(d) {
+    if (dc.busy) return;
+    var shown = !!DOC_SHOWN[d.contentType], tab = null;
+    $('dcStatus').textContent = '';
+    /* the tab is opened in the tap itself; a browser blocks one that opens when the link arrives */
+    if (shown) { try { tab = window.open('', '_blank'); } catch (e) { tab = null; } }
+    if (tab) { try { tab.opener = null; } catch (e2) { /* left as it is */ } }
+    api('/v1/documents/' + d.id + '/view', { method: 'POST', body: {} }).then(function (r) {
+      if (tab && !tab.closed) { tab.location.replace(r.url); return; }
+      if (!shown) { location.href = r.url; return; }
+      /* no tab was allowed: a link to tap, good for two minutes like the one it stands for */
+      $('dcStatus').innerHTML = 'Your browser did not open a new tab. <a href="' + esc(r.url) + '" target="_blank" rel="noopener">Open ' + esc(d.title) + '</a> (the link works for two minutes).';
+    }, function (err) {
+      if (tab && !tab.closed) tab.close();
+      $('dcStatus').textContent = docMessage(err);
+      if (err && err.status === 404) loadDocuments().then(function () { if (!dc.busy) renderDocuments(); }, function () { /* the message stands */ });
+    });
+  }
+  function docById(id) { for (var i = 0; i < dc.list.length; i++) if (dc.list[i].id === id) return dc.list[i]; return null; }
+
+  $('dcKind').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-kind]'); if (!b || dc.busy) return;
+    dc.kind = b.dataset.kind; renderDocuments();
+  });
+  $('dcPick').addEventListener('click', function () {
+    var endings = [];
+    Object.keys(dc.types).forEach(function (t) { dc.types[t].forEach(function (x) { endings.push('.' + x); }); endings.push(t); });
+    $('dcFile').accept = endings.join(',');
+    $('dcFile').click();
+  });
+  $('dcFile').addEventListener('change', function () {
+    var f = $('dcFile').files && $('dcFile').files[0]; if (!f) return;
+    dc.file = f; $('dcStatus').textContent = '';
+    if (!docFileType(f)) $('dcStatus').textContent = docMessage({ code: 'file_type' });
+    else if (f.size > dc.maxBytes) $('dcStatus').textContent = docMessage({ code: 'file_too_large' });
+    renderDocuments();
+  });
+  $('dcAdd').addEventListener('click', addDocument);
+  $('dcList').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b || dc.busy) return;
+    var d = docById(b.dataset.view || b.dataset.change || b.dataset.remove || b.dataset.removeYes || b.dataset.save || '');
+    if (b.dataset.view && d) { openDocumentFile(d); return; }
+    if (b.dataset.change && d) { dc.ask = null; dc.edit = { id: d.id, title: d.title, kind: d.kind, validFrom: d.validFrom || '', validUntil: d.validUntil || '' }; renderDocuments(); return; }
+    if (b.dataset.cancel) { dc.edit = null; $('dcStatus').textContent = ''; renderDocuments(); return; }
+    if (b.dataset.remove && d) { dc.edit = null; dc.ask = d.id; renderDocuments(); return; }
+    if (b.dataset.removeNo) { dc.ask = null; renderDocuments(); return; }
+    if (b.dataset.removeYes && d) { docCall('/v1/documents/' + d.id + '/remove', { method: 'POST', body: {} }, 'Document removed'); return; }
+    if (b.dataset.save && d) {
+      readDocEdit();
+      var e = dc.edit, title = (e.title || '').trim(), from = e.validFrom || null, until = e.validUntil || null;
+      if (!title) { $('dcStatus').textContent = 'Give the document a name.'; return; }
+      if (from && until && until < from) { $('dcStatus').textContent = docMessage({ code: 'bad_dates' }); return; }
+      docCall('/v1/documents/' + d.id, { method: 'PATCH', body: { title: title, kind: e.kind, validFrom: from, validUntil: until } }, 'Changes saved');
+    }
+  });
+  $('dcBack').addEventListener('click', function () { closeSheet('sheet-docs'); });
+  $('openDocs').addEventListener('click', openDocuments);
+  $('svOpenDocs').addEventListener('click', openDocuments);
 
   /* ---------- boot ---------- */
   applyPalette();
