@@ -550,6 +550,19 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .checks .ck-sub{display:block;font-size:12.5px;color:var(--ink-2)}
 .checks .empty{padding:8px 0}
 .sc-sites{font-size:13px;color:var(--ink-2);margin-top:6px}
+.switch .sw-sub{display:block;color:var(--ink-2);font-size:12.5px;margin-top:1px}
+#sheet-notif .switch{flex-wrap:nowrap;padding:5px 0}
+#sheet-notif .switch > span{flex:1;min-width:0}
+.rem-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;padding:8px 0 12px;border-top:1px solid var(--line)}
+.rem-row:first-child{border-top:0;padding-top:0}
+.rem-row .rem-n{font-size:13px;color:var(--ink-2)}
+.rem-row .rem-x{min-height:32px;padding:0 2px;font-size:14px;font-weight:500;color:var(--brand-2)}
+.rem-row select{grid-column:1 / -1;margin:0}
+#coRemMode{display:flex;margin:4px 0 12px}
+#coRemMode button{flex:1;min-height:36px;font-size:14px}
+.rem-none{font-size:14px;color:var(--ink-2);padding:4px 0 10px;margin:0}
+.rem-add{margin-top:2px}
+.sc-rem{font-size:13px;color:var(--ink-2);margin-top:6px}
 .hist-row span{color:var(--ink-2)}
 
 /* Wider screens. The phone layout above is the base and is left alone below 700px.
@@ -828,6 +841,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <div class="panel-head"><h2>Account</h2></div>
     <div class="list">
       <div class="list-row plain">Signed in as<small id="acctEmail"></small></div>
+      <button class="list-row" id="openNotif">Notifications<small id="notifSummary"></small></button>
       <button class="list-row" id="goSupervising">Supervising<small id="goSupervisingSub"></small></button>
       <button class="list-row" id="syncNow">Sync<small id="syncStatus"></small></button>
       <button class="list-row" id="signOut">Sign out<small>Your logbook stays in your account</small></button>
@@ -881,6 +895,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <div class="panel-head"><h2>Account</h2></div>
     <div class="list">
       <div class="list-row plain">Signed in as<small id="svAcctEmail"></small></div>
+      <button class="list-row" id="svOpenNotif">Notifications<small id="svNotifSummary"></small></button>
       <button class="list-row" id="svGoLogbook">My logbook<small id="svGoLogbookSub"></small></button>
       <button class="list-row" id="svSyncNow">Refresh<small id="svSyncStatus"></small></button>
       <button class="list-row" id="svSignOut">Sign out<small>Your connections stay in your account</small></button>
@@ -1536,6 +1551,13 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <div class="list"><button class="list-row" id="coSites">Sites<small id="coSitesSub"></small></button></div>
       <p class="fine" style="margin-top:8px">The places where this supervisee works with you. Each hour they log under you carries the site.</p>
     </section>
+    <section class="panel" id="coRemPanel">
+      <div class="panel-head"><h2>Reminders</h2></div>
+      <p class="fine" id="coRemIntro" style="margin-bottom:8px"></p>
+      <div class="seg" id="coRemMode" role="group" aria-label="Which reminders this supervisee gets from you"><button type="button" data-mode="all">Same as everyone</button><button type="button" data-mode="own">Set for this supervisee</button></div>
+      <div id="coRemBody"></div>
+      <p class="fine" id="coRemOff" hidden style="margin-top:8px"></p>
+    </section>
     <section class="panel" id="coEndPanel">
       <div class="panel-head"><h2>End this connection</h2></div>
       <p class="fine" id="coEndText"></p>
@@ -1546,6 +1568,36 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       </div>
     </section>
     <p class="fine" id="coStatus" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-notif" hidden role="dialog" aria-modal="true" aria-labelledby="ntTitle">
+  <div class="sheet-top wrap"><button class="link" id="ntBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="ntTitle">Notifications</h2><span></span></div>
+  <div class="sheet-body wrap">
+    <section class="panel">
+      <div class="panel-head"><h2>Emails to you</h2></div>
+      <label class="switch"><span>Connections<small class="sw-sub">Requests to connect and their answers</small></span><input type="checkbox" id="ntConnections" data-email="connections"><i class="sw-ctl"></i></label>
+      <label class="switch"><span>Weekly logs<small class="sw-sub">Submitted, returned, signed and reopened</small></span><input type="checkbox" id="ntWeeks" data-email="weeks"><i class="sw-ctl"></i></label>
+      <label class="switch"><span>Deletion requests<small class="sw-sub">Asked, approved and declined</small></span><input type="checkbox" id="ntDeletions" data-email="deletions"><i class="sw-ctl"></i></label>
+      <label class="switch"><span>Reminders<small class="sw-sub">A week with hours in it that was not submitted</small></span><input type="checkbox" id="ntReminders" data-email="reminders"><i class="sw-ctl"></i></label>
+      <p class="fine" id="ntEmailNote" style="margin-top:8px"></p>
+    </section>
+    <section class="panel" id="ntOwnPanel">
+      <div class="panel-head"><h2>Your own reminders</h2></div>
+      <p class="fine" style="margin-bottom:8px">An email to you when a week has hours in it and has not been submitted for signature. No reminder is sent unless you add one here or a supervisor sets one for you. A week closes at the end of its last day; a reminder goes out at 8 in the morning, your time.</p>
+      <div id="ntOwn"></div>
+    </section>
+    <section class="panel" id="ntFromPanel">
+      <div class="panel-head"><h2>Set by your supervisor</h2></div>
+      <div id="ntFrom"></div>
+      <p class="fine" style="margin-top:8px">A supervisor chooses these and only they can change them. They come on top of your own: each email says whose reminder it is, and when one of yours and one of theirs fall on the same day you get a single email. Switching Reminders off above stops these as well.</p>
+    </section>
+    <section class="panel" id="ntSvPanel">
+      <div class="panel-head"><h2>Reminders for your supervisees</h2></div>
+      <p class="fine" style="margin-bottom:8px">An email to a supervisee when a week of theirs has hours in it and has not been submitted to you. No reminder is sent unless you add one here. These apply to everyone you supervise; one person can have a set of their own on their Connection page. Each supervisee sees in the app which reminders you have set for them.</p>
+      <div id="ntSv"></div>
+    </section>
+    <p class="fine" id="ntStatus" role="status" aria-live="polite"></p>
   </div>
 </div>
 
@@ -2059,6 +2111,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('carriedSummary').textContent = T.carriedMin ? hrs(T.carriedMin) + ' h' : 'None';
     var cs = currentSupervisor(); $('supervisorsSummary').textContent = cs ? cs.name + (state.supervisors.length > 1 ? ' (current)' : '') : 'None yet';
     $('sitesSummary').textContent = sitesSummary();
+    $('notifSummary').textContent = notifSummary('own');
     $('wipeSub').textContent = state.entries.length ? plural(state.entries.length, 'entry') : 'Nothing to delete';
     document.querySelectorAll('#stepSeg button').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.step === state.step ? 'true' : 'false'); });
     document.querySelectorAll('#supSeg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.span) === String(state.supWeeks || 8) ? 'true' : 'false'); });
@@ -2630,6 +2683,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       var cn = connForCard(s), connLine = '', connBtn = '';
       if (cn && cn.status === 'active') {
         connLine = '<div class="sc-conn"><span class="pill">Connected</span><span>' + esc(cn.supervisor.email || '') + ' reviews the hours logged under this card' + (cn.startedOn ? ', from ' + esc(fmtIso(cn.startedOn)) : '') + '</span></div>';
+        /* reminders this supervisor set for the weekly log show on their card */
+        if (supervisorDays(cn).length) connLine += '<div class="sc-rem">Reminders they set for you: ' + esc(remindersText(supervisorDays(cn))) + '</div>';
         var wk = weekAttention(cn);
         connBtn = '<button type="button" data-weeks="' + cn.id + '">Weekly logs' + (wk ? ' (' + wk + ')' : '') + '</button>' +
           '<button type="button" data-conn="' + cn.id + '">Connection</button>';
@@ -3552,7 +3607,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       if (sync.userId && sync.userId !== me.user.id) {
         /* a different account on this phone (or the same login after the server's data was cleared):
            what the phone holds belongs to someone else, so start clean */
-        state = freshState(); saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); first = true; switched = true; changed = true;
+        state = freshState(); saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); first = true; switched = true; changed = true;
       }
       sync.userId = me.user.id;
       sync.me = { profiles: me.profiles || { supervisee: !me.needsBootstrap, supervisor: false }, supervisorProfile: me.supervisorProfile || null, counts: me.connections || null };
@@ -3607,9 +3662,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         });
       }, Promise.resolve());
     }).then(function () {
-      /* the connection list and the weeks under each live connection ride along with every sync;
-         if they cannot be fetched the last ones stand */
-      return loadConnections().then(loadAllWeeks).then(loadDeletions).catch(function () { /* shown next time */ });
+      /* the connection list, the weeks under each live connection, the deletion requests and the
+         notification settings ride along with every sync; if they cannot be fetched the last ones stand */
+      return loadConnections().then(loadAllWeeks).then(loadDeletions).then(loadNotifications).catch(function () { /* shown next time */ });
     }).then(function () {
       finishApply();
       if (autoMirrorSites()) changed = true;
@@ -3797,7 +3852,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     auth.signOut();
     var keep = { palette: state.palette, chart: state.chart, step: state.step, supWeeks: state.supWeeks };
     state = freshState(); state.palette = keep.palette; state.chart = keep.chart; state.step = keep.step; state.supWeeks = keep.supWeeks;
-    saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); rememberSide('logbook');
+    saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); rememberSide('logbook');
     dayOpen = {}; filterCat = 'all'; openCat = null; moveOpen = null; rmArm = null; supMoveOpen = null;
     renderAll(); go('dashboard'); showAccount('welcome');
   }
@@ -3877,6 +3932,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     renderConnNotice(); renderModeSwitch();
     if (!$('view-sv-home').hidden) renderSv();
     if (!$('view-sv-settings').hidden) renderSvSettings();
+    if (!$('view-settings').hidden) renderNotifSummaries();
+    if (!$('sheet-notif').hidden) renderNotifFrom();
   }
 
   /* --- which side the phone was last on --- */
@@ -3905,7 +3962,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var box = $('connNotice');
     var waiting = conns.filter(function (c) { return c.role === 'supervisee' && c.status === 'requested' && !c.requestedByMe; });
     var asked = conns.filter(function (c) { return c.role === 'supervisor' && c.status === 'requested' && !c.requestedByMe; });
-    box.hidden = !waiting.length && !asked.length && !weekNoticesHtml(false) && !deletionNoticesHtml(false) && !siteNoticesHtml(false);
+    box.hidden = !waiting.length && !asked.length && !weekNoticesHtml(false) && !deletionNoticesHtml(false) && !siteNoticesHtml(false) && !reminderNoticesHtml(false);
     if (box.hidden) { box.innerHTML = ''; return; }
     var html = waiting.map(function (c) {
       var who = c.supervisor;
@@ -3918,6 +3975,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     html += weekNoticesHtml(!!html);
     html += deletionNoticesHtml(!!html);
     html += siteNoticesHtml(!!html);
+    html += reminderNoticesHtml(!!html);
     box.innerHTML = html;
   }
   $('connNotice').addEventListener('click', function (ev) {
@@ -3926,6 +3984,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (b.dataset.respond) { var c = connById(b.dataset.respond); if (c) openAccept(c); return; }
     if (b.dataset.week) { var wc = connById(b.dataset.weekConn); if (wc) openWeek(wc, b.dataset.week); return; }
     if (b.dataset.dismissDel) { dismissDeletionNotice(b.dataset.dismissDel); return; }
+    if (b.dataset.remDismiss) { dismissReminderNotice(b.dataset.remDismiss); return; }
+    if (b.dataset.remView) { dismissReminderNotice(b.dataset.remView); openNotifications(); return; }
     if (b.dataset.sitelink) { var sc = connById(b.dataset.sitelink); var sx = sc ? (sc.sites || []).filter(function (x) { return x.id === b.dataset.sitelinkSite; })[0] : null; if (sc && sx) openSiteLink(sc, sx); return; }
     if (b.dataset.hist) openHistory(b.dataset.hist);
   });
@@ -4188,9 +4248,11 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     rows.push(['Week starts on', WEEKDAYS[c.weekStartDow] || 'Monday']);
     rows.push(['Standing', c.standing === 'secondary' ? 'Secondary supervisor' : 'Primary supervisor']);
     rows.push(['Type', c.connectionType === 'group' ? 'Group' : 'Individual']);
+    if (!sup && live) rows.push(['Reminders they set for you', remindersText(supervisorDays(c))]);
     $('coFacts').innerHTML = rows.map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
     $('coSitesPanel').hidden = !(sup && live);
     $('coSitesSub').textContent = (c.sites || []).length ? (c.sites || []).map(siteLabel).join(' · ') : 'No site set';
+    renderConnReminders(c);
     $('coEndPanel').hidden = !accepted(c);
     $('coEnd').hidden = !live || co.ask; $('coEndConfirm').hidden = !(live && co.ask);
     $('coEndText').textContent = live
@@ -4229,6 +4291,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('svSyncStatus').textContent = st.text; $('svSyncStatus').classList.toggle('err', !!st.error);
     $('svGoLogbookSub').textContent = accountProfiles().supervisee ? 'Your own hours' : 'Set up your own logbook';
     $('svSitesSummary').textContent = sitesSummary();
+    $('svNotifSummary').textContent = notifSummary('sv');
   }
   function queueSupervisorProfile() {
     var cur = (sync.me && sync.me.supervisorProfile) || { credentials: '', licenseNumber: '' };
@@ -5135,6 +5198,217 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       });
     }).then(function () { closeSheet('sheet-connsites'); cns.conn = null; }, function (err) { btn.disabled = false; $('cnsStatus').textContent = apiMessage(err); });
   });
+  /* ---------- notifications and reminders ----------
+     Which emails a person gets, and the reminders for a week that has hours in it and was not
+     submitted. No reminder is built in: one goes out only where the supervisee set it for
+     themselves or a supervisor set it for them. Both may, and the server sends a single email
+     for a day they share. The settings live on the server; the phone keeps the last copy it
+     was given, and which of a supervisor's reminders it has already pointed out. */
+  var NOTIF_KEY = 'praxisplus.notifications', MAX_REMINDERS = 3, LAST_REMINDER_DAY = 14;
+  var EMAIL_KINDS = ['connections', 'weeks', 'deletions', 'reminders'];
+  var notif = freshNotif(), remSeen = {};
+  try {
+    var rawNotif = JSON.parse(localStorage.getItem(NOTIF_KEY) || 'null');
+    if (rawNotif && rawNotif.settings) notif = tidyNotif(rawNotif.settings);
+    if (rawNotif && rawNotif.seen && typeof rawNotif.seen === 'object') remSeen = rawNotif.seen;
+  } catch (e) { /* nothing cached */ }
+  function freshNotif() { return { emails: { connections: true, weeks: true, deletions: true, reminders: true }, ownReminderDays: [], superviseeReminderDays: [] }; }
+  /* days after the week closes: whole numbers from 1 to 14, each once, in order, three at most */
+  function tidyDays(list) {
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (d) { d = Math.round(+d); if (d >= 1 && d <= LAST_REMINDER_DAY && out.indexOf(d) < 0) out.push(d); });
+    return out.sort(function (a, b) { return a - b; }).slice(0, MAX_REMINDERS);
+  }
+  function tidyNotif(n) {
+    var out = freshNotif(); n = n || {};
+    EMAIL_KINDS.forEach(function (k) { if (n.emails && n.emails[k] === false) out.emails[k] = false; });
+    out.ownReminderDays = tidyDays(n.ownReminderDays); out.superviseeReminderDays = tidyDays(n.superviseeReminderDays);
+    return out;
+  }
+  function saveNotif() { try { localStorage.setItem(NOTIF_KEY, JSON.stringify({ settings: notif, seen: remSeen })); } catch (e) { /* storage unavailable */ } }
+  function clearNotifications() { notif = freshNotif(); remSeen = {}; saveNotif(); }
+  function loadNotifications() {
+    return api('/v1/notifications').then(function (r) { if (r && r.notifications) { notif = tidyNotif(r.notifications); saveNotif(); } return notif; });
+  }
+  function putNotifications(patch) {
+    return api('/v1/notifications', { method: 'PUT', body: patch }).then(function (r) { if (r && r.notifications) { notif = tidyNotif(r.notifications); saveNotif(); } return notif; });
+  }
+  /* "1 day", "2 and 5 days", "1, 3 and 7 days" */
+  function daysWords(days) {
+    if (!days.length) return '';
+    var last = days[days.length - 1], head = days.slice(0, -1).join(', ');
+    return (head ? head + ' and ' : '') + last + (days.length === 1 && last === 1 ? ' day' : ' days');
+  }
+  function remindersText(days) { return days.length ? daysWords(days) + ' after the week closes' : 'None set'; }
+  function supervisorDays(c) { return (c && c.reminders && c.reminders.supervisorDays) || []; }
+  function notifSummary(side) {
+    var days = side === 'sv' ? notif.superviseeReminderDays : notif.ownReminderDays;
+    var off = EMAIL_KINDS.filter(function (k) { return !notif.emails[k]; }).length;
+    return (days.length ? 'Reminders ' + daysWords(days) + ' after' : 'No reminders set') + (off ? ' · ' + plural(off, 'email') + ' off' : '');
+  }
+  function renderNotifSummaries() { $('notifSummary').textContent = notifSummary('own'); $('svNotifSummary').textContent = notifSummary('sv'); }
+
+  /* --- logbook side: a supervisor set, changed or took away reminders for me ---
+     Shown on the dashboard until it is looked at or dismissed. What was shown is kept per phone. */
+  function reminderNotices() {
+    var out = [];
+    conns.forEach(function (c) {
+      if (c.role !== 'supervisee' || c.status !== 'active' || !c.reminders || !c.reminders.supervisorSetAt) return;
+      var seen = remSeen[c.id], days = supervisorDays(c), before = (seen && seen.days) || [];
+      if (seen && seen.at === c.reminders.supervisorSetAt) return;
+      if (days.join() === before.join()) return;
+      out.push({ conn: c, days: days, before: before });
+    });
+    return out;
+  }
+  function reminderNoticesHtml(after) {
+    var html = '';
+    reminderNotices().forEach(function (n) {
+      var who = '<b>' + esc(personLabel(n.conn.supervisor)) + '</b>', line;
+      if (!n.days.length) line = who + ' no longer has reminders set for your weekly log.';
+      else {
+        line = who + (n.before.length ? ' changed the reminders for your weekly log: ' : ' set reminders for your weekly log: ') +
+          (n.days.length === 1 ? 'an email ' : 'emails ') + esc(daysWords(n.days)) + ' after a week closes, when the week has hours and has not been submitted.';
+        if (n.conn.reminders.superviseeOff) line += ' Reminder emails to you are switched off, so none is sent.';
+      }
+      html += '<div' + (after || html ? ' style="margin-top:10px"' : '') + '>' + line +
+        '<div class="btns"><button type="button" class="btn-sm fill" data-rem-view="' + n.conn.id + '">View</button><button type="button" class="btn-sm" data-rem-dismiss="' + n.conn.id + '">Dismiss</button></div></div>';
+    });
+    return html;
+  }
+  function dismissReminderNotice(id) {
+    var c = connById(id);
+    if (c && c.reminders) { remSeen[id] = { at: c.reminders.supervisorSetAt, days: supervisorDays(c) }; saveNotif(); }
+    renderConnNotice();
+  }
+
+  /* --- the list of reminders someone edits: theirs, a supervisor's for everyone, a supervisor's for one person --- */
+  function reminderEditorHtml(days, key, none) {
+    var rows = days.map(function (d, i) {
+      var opts = '';
+      for (var n = 1; n <= LAST_REMINDER_DAY; n++) {
+        if (n !== d && days.indexOf(n) >= 0) continue;
+        opts += '<option value="' + n + '"' + (n === d ? ' selected' : '') + '>' + n + (n === 1 ? ' day' : ' days') + ' after the week closes</option>';
+      }
+      return '<div class="rem-row"><span class="rem-n">Reminder ' + (i + 1) + ' of ' + days.length + '</span>' +
+        '<button type="button" class="rem-x" data-rem-rm="' + key + '" data-i="' + i + '" aria-label="Remove reminder ' + (i + 1) + '">Remove</button>' +
+        '<select data-rem="' + key + '" data-i="' + i + '" aria-label="Reminder ' + (i + 1) + '">' + opts + '</select></div>';
+    }).join('');
+    return (rows || '<p class="rem-none">' + esc(none) + '</p>') +
+      (days.length < MAX_REMINDERS ? '<button type="button" class="btn-sm rem-add" data-rem-add="' + key + '">Add a reminder</button>' : '<p class="fine" style="margin-top:6px">Three reminders is the most.</p>');
+  }
+  /* what a tap or a choice in one of those lists turns the days into; null when it changes nothing */
+  function editedDays(days, ev) {
+    var t = ev.target, next = days.slice(), i;
+    if (ev.type === 'change' && t.matches('select[data-rem]')) { next[+t.dataset.i] = +t.value; return tidyDays(next); }
+    if (ev.type !== 'click') return null;
+    var b = t.closest('button'); if (!b) return null;
+    if (b.dataset.remRm) { next.splice(+b.dataset.i, 1); return next; }
+    if (b.dataset.remAdd && days.length < MAX_REMINDERS) {
+      /* the day after the last one, or the first day still free */
+      var d = days.length ? days[days.length - 1] + 1 : 1;
+      if (d > LAST_REMINDER_DAY) for (d = 1; days.indexOf(d) >= 0; d++) { /* count up */ }
+      next.push(d); return tidyDays(next);
+    }
+    return null;
+  }
+
+  /* --- the notifications page, opened from Settings on either side --- */
+  var ntBusy = false;
+  function openNotifications() {
+    $('ntStatus').textContent = ''; renderNotifications(); openSheet('sheet-notif');
+    loadNotifications().then(function () { renderNotifSummaries(); if (!$('sheet-notif').hidden && !ntBusy) renderNotifications(); }, function (err) { $('ntStatus').textContent = apiMessage(err); });
+    refreshConnections(true);
+  }
+  function renderNotifications() {
+    var p = accountProfiles();
+    EMAIL_KINDS.forEach(function (k) { document.querySelector('#sheet-notif [data-email="' + k + '"]').checked = !!notif.emails[k]; });
+    $('ntEmailNote').textContent = 'Sent to ' + (session ? session.email : 'your email address') + '. What an email tells you is also in the app, whether the email is switched on or not.';
+    $('ntOwnPanel').hidden = !p.supervisee; $('ntSvPanel').hidden = !p.supervisor;
+    $('ntOwn').innerHTML = reminderEditorHtml(notif.ownReminderDays, 'own', 'No reminders of your own. Nothing is sent.');
+    $('ntSv').innerHTML = reminderEditorHtml(notif.superviseeReminderDays, 'sv', 'No reminders set. Nothing is sent to your supervisees.');
+    renderNotifFrom();
+  }
+  /* what each supervisor has set for me, read from the connections; the page shows it and cannot change it */
+  function renderNotifFrom() {
+    var mine = conns.filter(function (c) { return c.role === 'supervisee' && (c.status === 'active' || (c.status === 'ended' && unfinished(c))); });
+    $('ntFromPanel').hidden = !accountProfiles().supervisee;
+    $('ntFrom').innerHTML = mine.length
+      ? '<div class="facts">' + mine.map(function (c) { return '<div><span>' + esc(personLabel(c.supervisor)) + '</span><b>' + esc(remindersText(supervisorDays(c))) + '</b></div>'; }).join('') + '</div>'
+      : '<p class="rem-none">You are not connected with a supervisor yet.</p>';
+  }
+  function saveNotifChange(patch, said) {
+    var before = notif;
+    ntBusy = true; $('ntStatus').textContent = '';
+    return putNotifications(patch).then(function () { ntBusy = false; renderNotifications(); renderNotifSummaries(); toast(said || 'Saved'); },
+      function (err) { ntBusy = false; notif = before; renderNotifications(); $('ntStatus').textContent = apiMessage(err) + ' Nothing was changed.'; });
+  }
+  function onNotifEdit(ev) {
+    if (ntBusy) return;
+    var box = ev.target.closest('#ntOwn, #ntSv'); if (!box) return;
+    var own = box.id === 'ntOwn', days = own ? notif.ownReminderDays : notif.superviseeReminderDays;
+    var next = editedDays(days, ev); if (!next) return;
+    saveNotifChange(own ? { ownReminderDays: next } : { superviseeReminderDays: next }, next.length ? 'Reminders saved' : 'Reminders removed');
+  }
+  $('sheet-notif').addEventListener('click', onNotifEdit);
+  $('sheet-notif').addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t.dataset && t.dataset.email) {
+      if (ntBusy) { t.checked = !t.checked; return; }
+      var emails = {}; emails[t.dataset.email] = t.checked;
+      saveNotifChange({ emails: emails }, t.checked ? 'Switched on' : 'Switched off');
+      return;
+    }
+    onNotifEdit(ev);
+  });
+  $('ntBack').addEventListener('click', function () { closeSheet('sheet-notif'); });
+  $('openNotif').addEventListener('click', openNotifications);
+  $('svOpenNotif').addEventListener('click', openNotifications);
+
+  /* --- the connection page: a supervisor's reminders for this one supervisee ---
+     "Same as everyone" follows the supervisor's own setting; "Set for them" keeps a list for this person, which may be empty. */
+  var coRemBusy = false;
+  function renderConnReminders(c) {
+    var sup = c.role === 'supervisor', live = c.status === 'active';
+    $('coRemPanel').hidden = !(sup && live);
+    if (!(sup && live)) return;
+    var name = personLabel(c.supervisee), r = c.reminders || {}, days = supervisorDays(c), own = !!r.forThisConnection;
+    $('coRemIntro').textContent = 'An email to ' + name + ' when a week of theirs has hours in it and has not been submitted to you. They can see in their app what you set here.';
+    document.querySelectorAll('#coRemMode button').forEach(function (b) { b.setAttribute('aria-pressed', (b.dataset.mode === 'own') === own ? 'true' : 'false'); b.disabled = coRemBusy; });
+    $('coRemBody').innerHTML = own
+      ? reminderEditorHtml(days, 'conn', 'No reminders for ' + name + '. Nothing is sent to them from you.')
+      : '<p class="rem-none" style="padding-bottom:0">' + (days.length ? 'Your reminders for everyone: ' + esc(remindersText(days)) + '.' : 'You have no reminders set for your supervisees, so nothing is sent.') + ' The setting for everyone is under Settings, Notifications.</p>';
+    $('coRemOff').hidden = !r.superviseeOff;
+    $('coRemOff').textContent = r.superviseeOff ? name + ' has switched reminder emails off. Reminders set here are not sent to them until they switch them back on.' : '';
+  }
+  function saveConnReminders(c, days, said) {
+    coRemBusy = true; $('coStatus').textContent = '';
+    return api('/v1/connections/' + c.id + '/reminders', { method: 'PUT', body: { days: days } }).then(function (r) {
+      coRemBusy = false;
+      if (r && r.connection) {
+        for (var i = 0; i < conns.length; i++) if (conns[i].id === c.id) conns[i] = r.connection;
+        saveConns();
+        if (det.conn && det.conn.id === c.id) det.conn = r.connection;
+      }
+      if (co.id === c.id) renderConn();
+      toast(said);
+    }, function (err) { coRemBusy = false; $('coStatus').textContent = apiMessage(err) + ' Nothing was changed.'; if (co.id === c.id) renderConn(); });
+  }
+  $('coRemMode').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-mode]'), c = connById(co.id); if (!b || !c || coRemBusy) return;
+    var own = !!(c.reminders && c.reminders.forThisConnection);
+    if ((b.dataset.mode === 'own') === own) return;
+    /* a list for this person starts from what they were getting */
+    if (b.dataset.mode === 'own') saveConnReminders(c, supervisorDays(c), 'Reminders set for ' + personLabel(c.supervisee));
+    else saveConnReminders(c, null, 'Back to your reminders for everyone');
+  });
+  function onConnRemEdit(ev) {
+    var c = connById(co.id); if (!c || coRemBusy || !ev.target.closest('#coRemBody')) return;
+    var next = editedDays(supervisorDays(c), ev); if (!next) return;
+    saveConnReminders(c, next, next.length ? 'Reminders saved' : 'Reminders removed');
+  }
+  $('coRemBody').addEventListener('click', onConnRemEdit);
+  $('coRemBody').addEventListener('change', onConnRemEdit);
 
   /* ---------- boot ---------- */
   applyPalette();
