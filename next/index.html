@@ -1892,6 +1892,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <section class="panel" id="soOutPanel" hidden>
       <div class="panel-head"><h2>Waiting for an answer</h2></div>
       <div id="soOut"></div>
+      <button class="secondary" id="soAgain" style="margin-top:12px">Send the message again</button>
+      <p class="fine" id="soAgainNote">For a supervisor who did not get the message or lost it. The same link goes out once more and works for the full time again.</p>
       <button class="secondary" id="soWithdraw" style="margin-top:12px">Withdraw the request</button>
       <div class="confirm" id="soWithdrawConfirm" hidden>
         <p id="soWithdrawAsk"></p>
@@ -1927,6 +1929,11 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <section class="panel">
       <div class="panel-head"><h2>The weeks</h2></div>
       <div id="sqWeeks"></div>
+    </section>
+    <section class="panel" id="sqAgainPanel" hidden>
+      <div class="panel-head"><h2>Ask again</h2></div>
+      <p class="fine" id="sqAgainNote"></p>
+      <button class="primary" id="sqAgain">Ask again</button>
     </section>
     <section class="panel" id="sqPaperPanel" hidden>
       <div class="panel-head"><h2>For your records</h2></div>
@@ -3539,6 +3546,18 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('suStart').textContent = opts.side ? 'Save' : 'Save and start';
     $('suCred').value = (sync.me && sync.me.supervisorProfile && sync.me.supervisorProfile.credentials) || '';
     $('suLicense').value = (sync.me && sync.me.supervisorProfile && sync.me.supervisorProfile.licenseNumber) || '';
+    /* someone who signed hours by email before they had an account: what they entered then is filled in,
+       and a first set-up starts on the supervising side */
+    var signed = sync.me && sync.me.signedByEmail;
+    if (signed && (!opts.side || opts.side === 'supervising')) {
+      if (!$('suCred').value) $('suCred').value = String(signed.credentials || '').slice(0, 120);
+      if (!$('suLicense').value) $('suLicense').value = String(signed.licenseNumber || '').slice(0, 60);
+      if (!opts.side) {
+        if (!$('suName').value) $('suName').value = String(signed.name || '').slice(0, 60);
+        $('suRoleLog').checked = false; $('suRoleSup').checked = true;
+        $('suIntro').textContent = 'You signed hours by email as ' + String(signed.name || '') + '. Your name and license details are filled in from what you entered then; change anything that is not right. All of this can be changed later in Settings.';
+      }
+    }
     $('setupTitle').textContent = opts.side === 'supervising' ? 'Set up supervising' : opts.side === 'logbook' ? 'Set up your logbook' : 'Set up Praxis Plus';
     renderSetupFields(); openSheet('sheet-setup');
   }
@@ -3996,7 +4015,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         state = freshState(); saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; clearDocuments(); clearCe(); clearSignoffs(); first = true; switched = true; changed = true;
       }
       sync.userId = me.user.id;
-      sync.me = { profiles: me.profiles || { supervisee: !me.needsBootstrap, supervisor: false }, supervisorProfile: me.supervisorProfile || null, counts: me.connections || null };
+      sync.me = { profiles: me.profiles || { supervisee: !me.needsBootstrap, supervisor: false }, supervisorProfile: me.supervisorProfile || null, signedByEmail: me.signedByEmail || null, counts: me.connections || null };
       /* display name lives on the user record, not in the sync tables; three-way merge against what we last saw */
       var serverName = me.user.displayName || '';
       if (serverName !== (sync.name || '') && state.name === (sync.name || '')) { state.name = str(serverName, 60); changed = true; }
@@ -6829,7 +6848,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
      declines each week and signs, on a page the server shows them. This is the asking side: the
      request, where it stands, and what came back. The list itself, and the lock it puts on the log
      form, are with the weekly logs. */
-  var sf = { card: null, weeks: null, picked: {}, busy: false, ask: false };
+  var sf = { card: null, weeks: null, picked: {}, want: null, busy: false, ask: false };
   var sq = { id: null, detail: null, busy: false };
 
   function takeSignoffs(r) {
@@ -6866,6 +6885,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       week_not_available: 'One of those weeks changed since this page opened. Check the list and send again.',
       request_already_out: 'A request to this supervisor is already out. Withdraw it first, or wait for the answer.',
       request_closed: 'That request is already closed.',
+      cannot_send_again: 'This request cannot be sent again. Withdraw it and make a new one.',
       too_many_to_address: 'Three messages went to that address in the last day. Try again tomorrow.',
       too_many_today: 'Too many requests and invitations went out from your account today. Try again tomorrow.',
       too_many_weeks: 'A request holds ' + so.maxWeeks + ' weeks at most. Send the rest in a second request.',
@@ -6933,6 +6953,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       $('soOut').innerHTML = '<p class="fine" style="margin-bottom:6px">Sent to <b>' + esc(out.signerEmail) + '</b> on ' + esc(stampDay(out.createdAt)) + '. The link works until ' + esc(stampDay(out.expiresAt)) +
         '. The hours in ' + (out.weeks.length === 1 ? 'this week' : 'these weeks') + ' are locked until they answer or you withdraw the request.</p>' +
         out.weeks.map(function (w) { return '<div class="so-wk"><div class="head">' + esc(weekLabel(w.weekStart)) + ' <small>' + weekSize(w) + '</small></div></div>'; }).join('');
+      $('soAgain').hidden = sf.ask || !so.enabled; $('soAgainNote').hidden = sf.ask || !so.enabled; $('soAgain').disabled = sf.busy;
       $('soWithdraw').hidden = sf.ask; $('soWithdraw').disabled = sf.busy;
       $('soWithdrawConfirm').hidden = !sf.ask;
       $('soWithdrawAsk').innerHTML = 'Withdraw the request to <b>' + esc(out.signerEmail) + '</b>? The link stops working and the ' + (out.weeks.length === 1 ? 'week is' : 'weeks are') + ' unlocked.';
@@ -6975,7 +6996,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (!u || !so.enabled || signoffOut(card.id)) { mine.weeks = []; renderSignoff(); return; }
     api('/v1/signoffs/weeks?supervisorRecordId=' + u).then(function (r) {
       mine.weeks = (r && r.weeks) || [];
-      var keep = {}; mine.weeks.forEach(function (w) { if (mine.picked[w.weekStart]) keep[w.weekStart] = true; });
+      /* asked again from an earlier request: its weeks start out chosen, where they can be sent */
+      var want = mine.want || []; mine.want = null;
+      var keep = {}; mine.weeks.forEach(function (w) { if (mine.picked[w.weekStart] || want.indexOf(w.weekStart) >= 0) keep[w.weekStart] = true; });
       mine.picked = keep;
       if (sf === mine) renderSignoff();
     }, function (err) {
@@ -6983,8 +7006,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       if (sf === mine) { renderSignoff(); $('soStatus').textContent = signoffMessage(err); }
     });
   }
-  function openSignoff(card) {
-    sf = { card: card, weeks: null, picked: {}, busy: false, ask: false };
+  function openSignoff(card, want) {
+    sf = { card: card, weeks: null, picked: {}, want: want || null, busy: false, ask: false };
     var last = signoffsForCard(card.id)[0];
     $('soEmail').value = last ? last.signerEmail : '';
     $('soStatus').textContent = '';
@@ -7024,6 +7047,24 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       if (err && (err.code === 'week_not_available' || err.code === 'request_already_out')) loadSignoffs().then(loadOpenWeeks, function () { /* the message stands */ });
     });
   });
+  /* the same request once more, to the same address */
+  $('soAgain').addEventListener('click', function () {
+    var out = sf.card ? signoffOut(sf.card.id) : null; if (sf.busy || !out) return;
+    sf.busy = true; $('soStatus').textContent = 'Sending…'; renderSignoff();
+    var mine = sf;
+    api('/v1/signoffs/' + out.id + '/resend', { method: 'POST', body: {} }).then(function (r) {
+      mine.busy = false;
+      takeSignoffs(r);
+      if (sf === mine) $('soStatus').textContent = '';
+      showSignoffs(); toast('Sent again to ' + out.signerEmail);
+    }, function (err) {
+      mine.busy = false;
+      if (sf !== mine) { toast(signoffMessage(err)); return; }
+      renderSignoff(); $('soStatus').textContent = signoffMessage(err);
+      /* answered or run out in the meantime: show it as it is now */
+      if (err && (err.code === 'request_closed' || err.status === 404)) loadSignoffs().then(loadOpenWeeks, function () { /* the message stands */ });
+    });
+  });
   $('soWithdraw').addEventListener('click', function () { sf.ask = true; $('soStatus').textContent = ''; renderSignoff(); });
   $('soWithdrawNo').addEventListener('click', function () { sf.ask = false; renderSignoff(); });
   $('soWithdrawYes').addEventListener('click', function () {
@@ -7043,6 +7084,18 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     });
   });
   $('soPast').addEventListener('click', function (ev) { var b = ev.target.closest('[data-so-one]'); if (b) openSignoffOne(b.dataset.soOne); });
+
+  /* the supervisor card a request was made from, if this phone still has it */
+  function signoffCard(r) {
+    var ids = sync.ids.sup || {}, hit = null;
+    Object.keys(ids).forEach(function (k) { if (ids[k] === r.supervisorRecordId) hit = supervisor(k) || hit; });
+    return hit;
+  }
+  /* the weeks of a request that got no signature and are not out or signed since */
+  function signoffFreeWeeks(r, card) {
+    if (signoffLive(r)) return [];
+    return (r.weeks || []).filter(function (w) { return w.decision !== 'approved' && !signoffLockFor(card.id, w.weekStart); });
+  }
 
   /* --- one request: what was asked, what the supervisor stated, what they decided --- */
   function renderSignoffOne() {
@@ -7067,6 +7120,17 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         (g.signatureImage ? '<img class="wd-sig" src="' + g.signatureImage + '" alt="Signature">' : '') +
         '<p class="fine" style="margin-top:10px">As they entered it when they signed. Praxis Plus did not check these details against a licensing board.</p>' +
         (g.attestation ? '<p class="so-note" id="sqAttest"><b>The statement they agreed to:</b> ' + esc(g.attestation) + '</p>' : '');
+    }
+    /* weeks that got no signature can be asked for again, from the card they belong to */
+    var card = signoffCard(r), free = card ? signoffFreeWeeks(r, card) : [];
+    var again = so.enabled && free.length > 0 && !signoffOut(card.id);
+    $('sqAgainPanel').hidden = !again;
+    if (again) {
+      var declined = free.filter(function (w) { return w.decision === 'declined'; }).length;
+      $('sqAgainNote').textContent = (declined ? 'Correct the hours in ' + (declined === 1 ? 'the declined week' : 'the declined weeks') + ' first, then ask again. '
+        : r.status === 'withdrawn' ? 'You withdrew this request. ' : 'This request was not answered. ') +
+        (free.length === 1 ? 'The week starts out chosen' : 'The weeks start out chosen') + ' on the next page, with the same address.';
+      $('sqAgain').textContent = 'Ask again for ' + (free.length === 1 ? 'this week' : 'these ' + free.length + ' weeks');
     }
     /* the papers are made from the whole request, so they wait for it */
     var whole = !!(sq.detail && g);
@@ -7103,6 +7167,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     }, function (err) { if (sq === mine) $('sqStatus').textContent = signoffMessage(err); });
   }
   $('sqBack').addEventListener('click', function () { closeSheet('sheet-signoff-one'); sq = { id: null, detail: null, busy: false }; });
+  $('sqAgain').addEventListener('click', function () {
+    var r = sq.detail || signoffById(sq.id), card = r && signoffCard(r); if (!card) return;
+    var want = signoffFreeWeeks(r, card).map(function (w) { return w.weekStart; });
+    closeSheet('sheet-signoff-one'); sq = { id: null, detail: null, busy: false };
+    openSignoff(card, want);
+  });
   /* the copy of the license opens the way a document does: a link from the server that works for two minutes */
   $('sqSigner').addEventListener('click', function (ev) {
     if (!ev.target.closest('#sqLicense') || !sq.id) return;
@@ -7125,7 +7195,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
      A PDF drawn with the same pieces as the hours report: what was asked, what the supervisor entered, the
      statement they agreed to, each week's answer with the hours they were shown, and what happened when.
      The packet is that PDF and the copy of the license in one ZIP file, put together on the device. */
-  var SIGNOFF_STEPS = { sent: 'Request sent', license_added: 'Copy of the license added', license_removed: 'Copy of the license removed', answered: 'Answered and signed',
+  var SIGNOFF_STEPS = { sent: 'Request sent', resent: 'Request sent again', license_added: 'Copy of the license added', license_removed: 'Copy of the license removed', answered: 'Answered and signed',
     withdrawn: 'Request withdrawn', expired: 'The link ran out', license_viewed: 'Copy of the license opened' };
   var SIGNOFF_BY = { you: 'The supervisee', supervisor: 'The supervisor, through the link', service: 'Praxis Plus' };
   /* December 10, 2026 at 3:42 PM (UTC-5): the time where the report is made, with how far that is from UTC */
@@ -7246,7 +7316,22 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   /* ---------- boot ---------- */
   applyPalette();
   renderAll();
-  if (!signedIn()) { showView(location.hash.replace('#', '')); showAccount('welcome'); }
+  /* a supervisor who signed by email and chose to make an account arrives with their address after #join=.
+     It is taken off the address bar at once; someone already signed in just gets the app */
+  var joinAs = null;
+  (function () {
+    var m = /^#join=(.*)$/.exec(location.hash || ''); if (!m) return;
+    joinAs = '';
+    try { var e = decodeURIComponent(m[1]).trim().toLowerCase(); if (e.length <= 254 && validEmail(e)) joinAs = e; } catch (err) { joinAs = ''; }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (err2) { location.hash = ''; }
+  })();
+  if (!signedIn() && joinAs !== null) {
+    showView('');
+    showAccount('create', 'Create your account with the address the sign-off request was sent to. Your name and license details are filled in for you at set-up.');
+    $('crEmail').value = joinAs;
+    if (joinAs) setTimeout(function () { $('crPassword').focus(); }, 80);
+  }
+  else if (!signedIn()) { showView(location.hash.replace('#', '')); showAccount('welcome'); }
   else if (needsSetup()) {
     /* an empty phone with an account: what it holds may well be on the server already. The sync
        starts before the first view so a brand-new login's first request is one request, not two */
