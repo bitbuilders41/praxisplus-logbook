@@ -486,7 +486,11 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .side-bar.three{gap:6px}
 .side-bar.three button{font-size:13px;gap:5px;padding:0 4px}
 /* continuing education */
-.ce-cycle .ce-dates{font-size:13.5px;color:var(--ink-2);margin:-6px 0 12px}
+.ce-cycle .ce-dates,.ce-rep .ce-dates{font-size:13.5px;color:var(--ink-2);margin:-6px 0 12px}
+.ce-acts{display:flex;gap:16px;flex:none}
+.ce-rep .ce-form{margin-top:14px}
+.ce-rep .ce-form .primary{margin-top:0}
+.ce-rep .ce-form .fine{margin:-4px 0 6px}
 .ce-total{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .ce-total b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
 .ce-total span{font-size:13.5px;color:var(--ink-2)}
@@ -1748,6 +1752,26 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <div id="crsRemoveBox"></div>
     </section>
     <p class="fine" id="crsStatus" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<!-- CONTINUING EDUCATION: the report on one cycle, and the packet for an audit -->
+<div class="sheet" id="sheet-ce-report" hidden role="dialog" aria-modal="true" aria-labelledby="crpTitle">
+  <div class="sheet-top wrap"><button class="link" id="crpBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="crpTitle">Report</h2><span></span></div>
+  <div class="sheet-body wrap">
+    <section class="panel ce-rep">
+      <div class="panel-head"><h2 id="crpName"></h2></div>
+      <p class="ce-dates" id="crpDates"></p>
+      <p class="fine" id="crpCounts"></p>
+      <div class="ce-form" id="crpActions" hidden>
+        <button class="primary" id="crpPdf">Download the report (PDF)</button>
+        <p class="fine">The courses this cycle counts, oldest first, with the hours against what the cycle asks for.</p>
+        <button class="secondary" id="crpZip">Download the packet (ZIP)</button>
+        <p class="fine" id="crpZipNote"></p>
+        <div class="dc-prog" id="crpProg" hidden><div class="bar"><div class="fill" id="crpBar" style="width:0"></div></div><p class="fine" id="crpProgText"></p></div>
+      </div>
+    </section>
+    <p class="fine" id="crpStatus" role="status" aria-live="polite"></p>
   </div>
 </div>
 
@@ -3207,7 +3231,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
      heads, tables that break across pages, and the page footer */
   function pdfKit(doc, ACCENT, TINT) {
     var k = { W: 612, H: 792, M: 54, y: 54, INK: [23, 32, 41], GRAY: [91, 103, 112], LINE: [217, 224, 228] };
-    k.text = function (s, x, yy, o) { doc.text(String(s), x, yy, o || {}); };
+    /* a list is text already cut into lines (a table cell, a paragraph); it is drawn line under line */
+    k.text = function (s, x, yy, o) { doc.text(Array.isArray(s) ? s : String(s), x, yy, o || {}); };
     k.font = function (style, size, color) { doc.setFont('helvetica', style || 'normal'); doc.setFontSize(size || 10); var c = color || k.INK; doc.setTextColor(c[0], c[1], c[2]); };
     k.ensure = function (h) { if (k.y + h > k.H - k.M - 20) { doc.addPage(); k.y = k.M; return true; } return false; };
     k.section = function (title) { k.ensure(40); k.y += 10; k.font('bold', 12, ACCENT); k.text(title, k.M, k.y); k.y += 8; doc.setDrawColor(k.LINE[0], k.LINE[1], k.LINE[2]); doc.line(k.M, k.y, k.W - k.M, k.y); k.y += 14; };
@@ -6074,7 +6099,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
      sends one. */
   var ce = freshCe();
   function freshCe() {
-    return { cycles: [], entries: [], known: false, maxCycles: 10, busy: false, cycleId: null, topics: [], askCycle: false, entryId: null, askEntry: false, file: null, sent: null, certSent: null };
+    return { cycles: [], entries: [], known: false, maxCycles: 10, busy: false, cycleId: null, topics: [], askCycle: false, entryId: null, askEntry: false, file: null, sent: null, certSent: null, rep: null };
   }
   function clearCe() { ce = freshCe(); }
   function ceRowText() { return accountProfiles().ce ? 'Your cycles and courses' : 'Set up what you are renewing'; }
@@ -6111,7 +6136,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var today = iso(todayDate()), left = Math.round((fromIso(c.endsOn) - todayDate()) / 86400000);
     var when = today < c.startsOn ? 'Starts ' + fmtIso(c.startsOn) + '.' : today > c.endsOn ? 'This cycle ended ' + fmtIso(c.endsOn) + '.' : left === 0 ? 'Today is the last day of this cycle.' : left + (left === 1 ? ' day' : ' days') + ' left in this cycle.';
     var short = Math.max(0, c.hoursRequired - c.hoursDone);
-    var html = '<section class="panel ce-cycle"><div class="panel-head"><h2>' + esc(c.name) + '</h2><button type="button" class="link" data-cycle="' + c.id + '">Edit</button></div>' +
+    var html = '<section class="panel ce-cycle"><div class="panel-head"><h2>' + esc(c.name) + '</h2><span class="ce-acts"><button type="button" class="link" data-report="' + c.id + '">Report</button><button type="button" class="link" data-cycle="' + c.id + '">Edit</button></span></div>' +
       '<p class="ce-dates">' + esc(fmtIso(c.startsOn) + ' to ' + fmtIso(c.endsOn)) + '</p>' +
       '<div class="ce-total"><b>' + ceNum(c.hoursDone) + ' of ' + ceNum(c.hoursRequired) + ' hours</b><span>' + (short ? ceNum(short) + ' to go' : 'Met') + '</span></div>' +
       '<div class="bar"><div class="fill" style="width:' + Math.min(100, c.hoursRequired ? c.hoursDone / c.hoursRequired * 100 : 0).toFixed(1) + '%"></div></div>';
@@ -6318,6 +6343,169 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     }, function (err) { ce.busy = false; ce.askEntry = false; renderCeEntryForm(); $('crsStatus').textContent = ceMessage(err); });
   }
 
+  /* --- the report on one cycle, and the packet for an audit ---
+     The server says which courses the cycle counts (the same rule as its totals), oldest first.
+     The report is a PDF in the form of the hours report. The packet is one ZIP file holding that
+     PDF and the certificates, each file named with the number its course has in the report, so
+     an auditor can match them. Both are put together here in the page; the certificates come
+     through the same short-lived links that open them, so each one fetched is on record. */
+  var CE_PACKET_MOST = 200 * 1024 * 1024;
+  function ceFileWord(s, fallback) { return String(s || '').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || fallback; }
+  function ceRepCerts(r) { return r.entries.filter(function (e) { return !!e.certificate; }); }
+  function renderCeReport() {
+    var rp = ce.rep; if (!rp) return;
+    var c = ceById(ce.cycles, rp.cycleId) || (rp.data && rp.data.cycle);
+    $('crpName').textContent = c ? c.name : '';
+    $('crpDates').textContent = c ? fmtIso(c.startsOn) + ' to ' + fmtIso(c.endsOn) : '';
+    $('crpActions').hidden = !rp.data;
+    $('crpProg').hidden = rp.at === null;
+    if (!rp.data) { $('crpCounts').textContent = rp.failed ? '' : 'Getting the list of courses…'; return; }
+    var n = rp.data.entries.length, certs = ceRepCerts(rp.data).length;
+    $('crpCounts').textContent = ceNum(rp.data.cycle.hoursDone) + ' of ' + ceNum(rp.data.cycle.hoursRequired) + ' hours. ' +
+      (n ? n + (n === 1 ? ' course' : ' courses') + ' inside these dates, ' + (certs ? certs + ' with a certificate.' : 'none with a certificate.') : 'No courses inside these dates yet.');
+    $('crpZip').hidden = !certs;
+    $('crpZipNote').textContent = certs
+      ? 'One file for an audit: the report and the ' + (certs === 1 ? 'certificate, named' : certs + ' certificates, each named') + ' with the number of its course in the report.'
+      : 'A packet holds the report and the certificates. No course in this cycle has a certificate yet.';
+    if (rp.at !== null) { $('crpBar').style.width = Math.round(rp.at / Math.max(1, rp.of) * 100) + '%'; $('crpProgText').textContent = rp.at >= rp.of ? 'Putting the packet together…' : 'Getting certificate ' + (rp.at + 1) + ' of ' + rp.of + '…'; }
+    $('crpPdf').disabled = rp.busy; $('crpZip').disabled = rp.busy;
+  }
+  function openCeReport(cycleId) {
+    var rp = ce.rep = { cycleId: cycleId, data: null, busy: false, at: null, of: 0, failed: false };
+    $('crpStatus').textContent = ''; renderCeReport(); openSheet('sheet-ce-report');
+    api('/v1/ce/cycles/' + cycleId + '/report').then(function (r) {
+      if (!ceRepLive(rp)) return;
+      rp.data = r; renderCeReport();
+    }, function (err) {
+      if (!ceRepLive(rp)) return;
+      rp.failed = true; renderCeReport();
+      /* a cycle that is gone says so; anything else is the connection */
+      $('crpStatus').textContent = err && err.status === 404 ? 'This cycle is no longer on your account.' : 'The report needs a connection. ' + ceMessage(err);
+    });
+  }
+  function closeCeReport() { ce.rep = null; closeSheet('sheet-ce-report'); }
+  /* still the report that is showing; false once the sheet was closed or another cycle's was opened */
+  function ceRepLive(rp) { return ce.rep === rp && !$('sheet-ce-report').hidden; }
+  function ceReportPerson(r) { return r.person.displayName || r.person.email || ''; }
+  /* the PDF, drawn with the same pieces as the hours report */
+  function buildCeReport(r) {
+    var jsPDF = window.jspdf.jsPDF, doc = new jsPDF({ unit: 'pt', format: 'letter' });
+    var TH = THEME_BY_ID[state.palette] || THEMES[0], k = pdfKit(doc, TH.pdf, TH.tint), c = r.cycle;
+    var togo = function (need, done) { var left = Math.max(0, need - done); return left ? ceNum(left) : 'Met'; };
+    k.head('Continuing Education Report');
+    k.meta([['Name', ceReportPerson(r) || '—'], ['Renewing', c.name], ['Cycle', fmtIso(c.startsOn) + ' to ' + fmtIso(c.endsOn)],
+      ['Hours', ceNum(c.hoursDone) + ' of ' + ceNum(c.hoursRequired) + ' completed']]);
+    k.section('Summary');
+    var sum = [['Total hours', ceNum(c.hoursRequired), ceNum(c.hoursDone), togo(c.hoursRequired, c.hoursDone)]]; sum[0].bold = true;
+    c.topics.forEach(function (t) { sum.push([t.topic, ceNum(t.required), ceNum(t.done), togo(t.required, t.done)]); });
+    k.table([{ label: 'Requirement', w: 264 }, { label: 'Required', w: 80, align: 'right' }, { label: 'Completed', w: 80, align: 'right' }, { label: 'To go', w: 80, align: 'right' }], sum);
+    if (c.topics.length) { k.y += 3; k.font('normal', 8.5, k.GRAY); k.text('Hours on a topic are part of the total, not in addition to it.', k.M, k.y); k.y += 14; }
+    k.section('Courses (' + r.entries.length + ')');
+    if (r.entries.length) {
+      k.table([{ label: 'No.', w: 30 }, { label: 'Completed', w: 66 }, { label: 'Title', w: 208 }, { label: 'Topic', w: 96 }, { label: 'Hours', w: 44, align: 'right' }, { label: 'Certificate', w: 60 }],
+        r.entries.map(function (e, i) { return [ceRepNo(i, r.entries.length), e.completedOn, e.title, e.topic, ceNum(e.hours), e.certificate ? 'On file' : 'None']; }));
+    } else { k.font('normal', 9.5, k.GRAY); k.text('No courses were completed inside the dates of this cycle.', k.M, k.y); k.y += 14; }
+    k.ensure(48); k.y += 4; k.font('normal', 8.5, k.GRAY);
+    var note = doc.splitTextToSize('This report lists the courses entered in Praxis Plus that were completed inside the dates of the cycle. The requirement, the hours and the topics are as the account holder entered them. In an export packet, each certificate file begins with the number of its course above.', k.W - 2 * k.M);
+    k.text(note, k.M, k.y); k.y += note.length * 11 + 6;
+    var who = ceReportPerson(r);
+    k.foot('Praxis Plus · Continuing Education Report' + (who ? ' · ' + who : ''));
+    return doc;
+  }
+  function ceRepNo(i, n) { var s = String(i + 1), w = n > 99 ? 3 : 2; while (s.length < w) s = '0' + s; return s; }
+  function ceReportReady() {
+    var rp = ce.rep;
+    if (!rp || !rp.data || rp.busy) return false;
+    if (!window.jspdf || !window.jspdf.jsPDF) { $('crpStatus').textContent = 'The PDF tool did not load. Check the connection and open the app again.'; return false; }
+    return true;
+  }
+  function saveCeReport() {
+    if (!ceReportReady()) return;
+    var r = ce.rep.data;
+    try {
+      buildCeReport(r).save('Praxis-Plus-CE-report-' + ceFileWord(r.cycle.name, 'cycle') + '-' + iso(todayDate()) + '.pdf');
+      $('crpStatus').textContent = 'PDF created. It opens or saves through your download or share sheet.';
+    } catch (err) { $('crpStatus').textContent = 'The PDF could not be created. Try again.'; }
+  }
+
+  /* a ZIP file with its files stored as they are (certificates are PDFs and photos, which do not pack smaller) */
+  var CRC_TABLE = null;
+  function crc32(bytes) {
+    if (!CRC_TABLE) { CRC_TABLE = []; for (var n = 0; n < 256; n++) { var c = n; for (var j = 0; j < 8; j++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC_TABLE[n] = c >>> 0; } }
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function zipBlob(files) {
+    var now = new Date(), parts = [], central = [], offset = 0;
+    var time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1), date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    files.forEach(function (f) {
+      var name = new TextEncoder().encode(f.name), crc = crc32(f.bytes), size = f.bytes.length;
+      /* the part both headers share: version, flags (names are UTF-8), stored, time, date, crc, sizes, name length, no extra field */
+      var common = new DataView(new ArrayBuffer(26));
+      common.setUint16(0, 20, true); common.setUint16(2, 0x0800, true); common.setUint16(4, 0, true); common.setUint16(6, time, true); common.setUint16(8, date, true);
+      common.setUint32(10, crc, true); common.setUint32(14, size, true); common.setUint32(18, size, true); common.setUint16(22, name.length, true); common.setUint16(24, 0, true);
+      var local = new DataView(new ArrayBuffer(4)); local.setUint32(0, 0x04034b50, true);
+      parts.push(local.buffer, common.buffer, name, f.bytes);
+      var head = new DataView(new ArrayBuffer(6)); head.setUint32(0, 0x02014b50, true); head.setUint16(4, 20, true);
+      /* no comment, disk 0, attributes 0, then where the file's own header starts */
+      var tail = new DataView(new ArrayBuffer(14)); tail.setUint32(10, offset, true);
+      central.push(head.buffer, common.buffer, tail.buffer, name);
+      offset += 30 + name.length + size;
+    });
+    var centralSize = central.reduce(function (t, b) { return t + b.byteLength; }, 0);
+    var end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+    return new Blob(parts.concat(central, [end.buffer]), { type: 'application/zip' });
+  }
+  function ceCertFileName(e, i, n) {
+    var title = e.title.replace(/[\\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80).trim();
+    var ext = (/\.([A-Za-z0-9]{1,5})$/.exec(e.certificate.fileName || '') || [])[1];
+    if (!ext) ext = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/tiff': 'tif', 'image/heic': 'heic', 'image/heif': 'heif' }[e.certificate.contentType] || 'bin';
+    return 'Certificates/' + ceRepNo(i, n) + ' ' + title + '.' + ext.toLowerCase();
+  }
+  function fetchDocumentBytes(id) {
+    return api('/v1/documents/' + id + '/view', { method: 'POST', body: {} }).then(function (r) {
+      return fetch(r.url).then(function (res) {
+        if (!res.ok) throw new Error('the file did not come: ' + res.status);
+        return res.arrayBuffer();
+      });
+    }).then(function (buf) { return new Uint8Array(buf); });
+  }
+  function saveCePacket() {
+    if (!ceReportReady()) return;
+    var rp = ce.rep, r = rp.data, n = r.entries.length, held = {}, total = 0;
+    var want = []; r.entries.forEach(function (e, i) { if (e.certificate) want.push({ e: e, i: i }); });
+    want.forEach(function (w) { if (!held[w.e.certificate.id]) { held[w.e.certificate.id] = true; total += w.e.certificate.bytes || 0; } });
+    if (!want.length) return;
+    if (total > CE_PACKET_MOST) { $('crpStatus').textContent = 'The certificates in this cycle come to ' + fileSize(total) + ', more than one packet can hold (' + fileSize(CE_PACKET_MOST) + '). Download the report on its own; each certificate opens from its course.'; return; }
+    var pdf;
+    try { pdf = new Uint8Array(buildCeReport(r).output('arraybuffer')); } catch (err) { $('crpStatus').textContent = 'The PDF could not be created. Try again.'; return; }
+    var files = [{ name: 'Continuing-education-report.pdf', bytes: pdf }], got = {};
+    rp.busy = true; rp.at = 0; rp.of = want.length; $('crpStatus').textContent = ''; renderCeReport();
+    var next = function (j) {
+      if (!ceRepLive(rp)) return null;   /* the sheet was closed: stop quietly */
+      if (j >= want.length) return true;
+      var w = want[j], id = w.e.certificate.id;
+      rp.at = j; renderCeReport();
+      return (got[id] ? Promise.resolve(got[id]) : fetchDocumentBytes(id)).then(function (bytes) {
+        got[id] = bytes; files.push({ name: ceCertFileName(w.e, w.i, n), bytes: bytes });
+        return next(j + 1);
+      });
+    };
+    Promise.resolve().then(function () { return next(0); }).then(function (done) {
+      if (!done || !ceRepLive(rp)) return;
+      rp.at = rp.of; renderCeReport();
+      var ok = downloadBlob(zipBlob(files), 'Praxis-Plus-CE-packet-' + ceFileWord(r.cycle.name, 'cycle') + '-' + iso(todayDate()) + '.zip');
+      rp.busy = false; rp.at = null; renderCeReport();
+      $('crpStatus').textContent = ok ? 'Packet created: the report and ' + (want.length === 1 ? '1 certificate' : want.length + ' certificates') + '. It saves through your download or share sheet.' : 'The packet could not be saved on this device. Try again.';
+    }, function (err) {
+      if (!ceRepLive(rp)) return;
+      rp.busy = false; rp.at = null; renderCeReport();
+      $('crpStatus').textContent = 'A certificate could not be fetched, so no packet was made. ' + (err && err.status === 404 ? 'It is no longer on your account. Open the report again.' : 'Check the connection and try again.');
+    });
+  }
+
   /* --- wiring --- */
   function openCeFromSettings() {
     if (accountProfiles().ce) { go('ce'); return; }
@@ -6328,6 +6516,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   $('goCe').addEventListener('click', openCeFromSettings);
   $('svGoCe').addEventListener('click', openCeFromSettings);
   $('ceCycles').addEventListener('click', function (ev) {
+    var r = ev.target.closest('[data-report]'); if (r && !ce.busy) { openCeReport(r.dataset.report); return; }
     var b = ev.target.closest('[data-cycle]'); if (!b || ce.busy) return;
     openCeCycle(b.dataset.cycle === 'new' ? null : b.dataset.cycle);
   });
@@ -6351,6 +6540,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     else if (b.dataset.no) { readCeTopics(); ce.askCycle = false; renderCeCycleForm(); }
     else if (b.dataset.yes) removeCeCycle();
   });
+  $('crpBack').addEventListener('click', closeCeReport);
+  $('crpPdf').addEventListener('click', saveCeReport);
+  $('crpZip').addEventListener('click', saveCePacket);
   $('crsBack').addEventListener('click', function () { if (!ce.busy) closeSheet('sheet-ce-entry'); });
   $('crsCert').addEventListener('change', function () {
     if ($('crsCert').value !== 'new') { ce.file = null; renderCeEntryForm(); return; }
