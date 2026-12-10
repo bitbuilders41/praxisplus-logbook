@@ -623,6 +623,21 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .dc-form .seg button{flex:1}
 .dc-file{font-size:14px;color:var(--ink);overflow-wrap:anywhere;margin:0}
 .dc-file small{display:block;color:var(--ink-2);font-size:13px}
+.so-week{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer;min-height:52px}
+.so-week:first-child{border-top:0}
+.so-week input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--brand-2)}
+.so-week .row-main{flex:1;min-width:0}
+.so-week .row-title{display:block;font-size:15px;font-weight:500}
+.so-week .row-sub{display:block;font-size:13px;color:var(--ink-2);margin-top:2px}
+.so-kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin:0}
+.so-kv dt{color:var(--ink-2)}
+.so-kv dd{margin:0;overflow-wrap:anywhere}
+.so-wk{padding:12px 0;border-top:1px solid var(--line)}
+.so-wk:first-child{border-top:0;padding-top:2px}
+.so-wk .head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:600;font-size:15px}
+.so-wk .head small{font-weight:400;font-size:13px;color:var(--ink-2)}
+.so-note{font-size:14px;line-height:1.45;margin:6px 0 0;color:var(--ink)}
+.so-pick{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 2px;font-size:13px;color:var(--ink-2)}
 .dc-prog .bar{margin-top:0}
 .dc-prog p{margin:6px 0 0}
 .dc-row .dc-form{margin-top:10px}
@@ -1863,6 +1878,57 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   </div>
 </div>
 
+<!-- SIGN-OFF BY EMAIL: weeks logged under a supervisor who has no account -->
+<div class="sheet" id="sheet-signoff" hidden role="dialog" aria-modal="true" aria-labelledby="soTitle">
+  <div class="sheet-top wrap"><button class="link" id="soBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="soTitle">Sign-off by email</h2><span></span></div>
+  <div class="sheet-body wrap">
+    <section class="panel">
+      <div class="panel-head"><h2 id="soWho"></h2></div>
+      <p class="fine">For hours with a supervisor who does not use Praxis Plus. They get a link by email, look over the weeks you choose, approve or decline each one, and sign. They are asked for their name and license number; adding a copy of the license is up to them. Praxis Plus does not check what they enter against a licensing board.</p>
+    </section>
+    <section class="panel" id="soOutPanel" hidden>
+      <div class="panel-head"><h2>Waiting for an answer</h2></div>
+      <div id="soOut"></div>
+      <button class="secondary" id="soWithdraw" style="margin-top:12px">Withdraw the request</button>
+      <div class="confirm" id="soWithdrawConfirm" hidden>
+        <p id="soWithdrawAsk"></p>
+        <div class="btns"><button type="button" class="btn-sm fill" id="soWithdrawYes">Yes, withdraw</button><button type="button" class="btn-sm" id="soWithdrawNo">Keep it</button></div>
+      </div>
+    </section>
+    <section class="panel" id="soAskPanel" hidden>
+      <div class="panel-head"><h2>Ask for sign-off</h2></div>
+      <label class="lab">Your supervisor's email address<input type="email" id="soEmail" maxlength="254" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@example.com"></label>
+      <div class="so-pick" id="soPickRow" hidden><span id="soPickText"></span><button type="button" class="btn-sm" id="soPickAll">Select all</button></div>
+      <div id="soWeeks"></div>
+      <p class="fine" id="soLockNote" hidden style="margin-top:10px">The hours in the weeks you send are locked until your supervisor answers or you withdraw the request. A week they sign stays locked.</p>
+      <button class="primary" id="soSend">Send the request</button>
+    </section>
+    <section class="panel" id="soPastPanel" hidden>
+      <div class="panel-head"><h2>Earlier requests</h2></div>
+      <div id="soPast"></div>
+    </section>
+    <p class="fine" id="soOff" hidden>Sign-off by email is not switched on yet.</p>
+    <p class="fine" id="soStatus" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<!-- ONE REQUEST FOR SIGN-OFF BY EMAIL: what was asked, what the supervisor stated and decided -->
+<div class="sheet" id="sheet-signoff-one" hidden role="dialog" aria-modal="true" aria-labelledby="sqTitle">
+  <div class="sheet-top wrap"><button class="link" id="sqBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="sqTitle">Sign-off request</h2><span></span></div>
+  <div class="sheet-body wrap">
+    <section class="panel"><div id="sqHead"></div></section>
+    <section class="panel" id="sqSignerPanel" hidden>
+      <div class="panel-head"><h2>What they stated</h2></div>
+      <div id="sqSigner"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>The weeks</h2></div>
+      <div id="sqWeeks"></div>
+    </section>
+    <p class="fine" id="sqStatus" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
 <!-- ACCOUNT: who is signed in, and signing out (opened from the header) -->
 <div class="sheet" id="sheet-me" hidden role="dialog" aria-modal="true" aria-labelledby="meTitle">
   <div class="sheet-top wrap"><button class="link" id="meBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="meTitle">Account</h2><span></span></div>
@@ -2583,9 +2649,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   function formLock() {
     var original = form.id ? state.entries.filter(function (x) { return x.id === form.id; })[0] : null;
     var at = original ? weekLockFor(original.sup, original.date) : null;
-    if (at) return '<b>This week is with ' + esc(at.who) + ' for sign-off</b> and is locked. Ask them to return or reopen it to make changes.';
+    if (at) return '<b>This week ' + lockWords(at).state + '</b> and is locked. ' + lockWords(at).entry;
     var dates = [form.date].concat(form.extraDates).filter(function (d) { return ISO_DATE_RE.test(d); });
-    for (var i = 0; i < dates.length; i++) { var l = weekLockFor(form.sup, dates[i]); if (l) return '<b>The week of ' + esc(l.label) + ' is with ' + esc(l.who) + ' for sign-off</b> and is locked. Choose another date, or ask them to return or reopen the week.'; }
+    for (var i = 0; i < dates.length; i++) { var l = weekLockFor(form.sup, dates[i]); if (l) return '<b>The week of ' + esc(l.label) + ' ' + lockWords(l).state + '</b> and is locked. Choose another date' + lockWords(l).date; }
     return '';
   }
   function setMinutes(m) { m = Math.round(m); if (!isFinite(m)) m = form.minutes; form.minutes = Math.min(600, Math.max(1, m)); renderForm(); }
@@ -2743,7 +2809,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (open) {
       body = '<div class="ms-day-body">' +
         (logged.length ? '<div class="ms-logged"><b>Already logged</b>' + logged.map(function (e) { return '<div>' + entryLine(e) + '</div>'; }).join('') + '</div>' : '') +
-        (lock ? '<p class="ms-locked">This week is with ' + esc(lock.who) + ' for sign-off and is locked.</p>'
+        (lock ? '<p class="ms-locked">This week ' + lockWords(lock).state + ' and is locked.</p>'
           : rows.map(function (r, i) { return sessionRowHtml(r, day, i); }).join('') + ADD_BTN) +
         '</div>';
     }
@@ -2767,7 +2833,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (!state.supervisors.length) return 'Add your supervisor first: choose <b>One session</b> and save one entry with your supervisor\u2019s name. After that a day or a week can be logged here.';
     if (multi.mode === 'day') {
       var l = weekLockFor(multi.sup, multi.date);
-      if (l) return '<b>The week of ' + esc(l.label) + ' is with ' + esc(l.who) + ' for sign-off</b> and is locked. Choose another date, or ask them to return or reopen the week.';
+      if (l) return '<b>The week of ' + esc(l.label) + ' ' + lockWords(l).state + '</b> and is locked. Choose another date' + lockWords(l).date;
     }
     return '';
   }
@@ -2977,6 +3043,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       } else if (signedIn()) {
         connBtn = '<button type="button" data-connect="' + s.id + '">Connect by email</button>';
       }
+      /* hours under someone with no account are signed by email; the card says where that stands */
+      var byEmail = signoffCardHtml(s, !!(cn && cn.status === 'active'));
+      connLine += byEmail.line; connBtn += byEmail.btn;
       /* an earlier connection on this card that ended with weeks still to finish keeps a way in */
       endedConnsForCard(s).forEach(function (ec) {
         var left = weekAttention(ec);
@@ -3026,6 +3095,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.cardsites) { var cc = supervisor(b.dataset.cardsites); if (cc) openCardSites(cc); return; }
     if (b.dataset.connect) { var cs = supervisor(b.dataset.connect); if (cs) openConnect(cs); return; }
+    if (b.dataset.signoff) { var signCard = supervisor(b.dataset.signoff); if (signCard) openSignoff(signCard); return; }
     if (b.dataset.weeks) { var wc = connById(b.dataset.weeks); if (wc) openWeeks(wc); return; }
     if (b.dataset.withdraw) { withdrawRequest(b.dataset.withdraw, renderSupervisors); return; }
     if (b.dataset.respond) { var rc = connById(b.dataset.respond); if (rc) openAccept(rc); return; }
@@ -3196,10 +3266,13 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (!b.classList.contains('armed')) { b.classList.add('armed'); b.style.background = 'var(--danger-bg)'; b.style.borderRadius = '10px'; b.style.padding = '0 10px'; b.querySelector('small').textContent = 'Tap again to delete permanently'; wipeTimer = setTimeout(function () { b.classList.remove('armed'); b.style.background = ''; b.style.padding = ''; renderSettings(); }, 4000); return; }
     clearTimeout(wipeTimer); b.classList.remove('armed'); b.style.background = ''; b.style.padding = '';
     /* entries a connected supervisor covers are not the person's alone to delete: those take the supervisor's approval, one by one */
-    var kept = state.entries.filter(function (e) { return !!coveringConnForEntry(e); }), removed = state.entries.length - kept.length;
+    /* and a week that is out for sign-off by email, or was signed that way, keeps its entries as they are */
+    var held = state.entries.filter(function (e) { return !coveringConnForEntry(e) && !!signoffLockFor(e.sup, e.date); });
+    var kept = state.entries.filter(function (e) { return !!coveringConnForEntry(e) || held.indexOf(e) >= 0; }), removed = state.entries.length - kept.length;
     state.entries = kept; state.categories.forEach(function (c) { state.carried[c.id] = 0; });
     saveState(); renderAll(); renderSettings();
-    toast(kept.length ? plural(removed, 'entry') + ' deleted. ' + plural(kept.length, 'entry') + ' under a connected supervisor stay; deleting those takes their approval.' : 'All entries deleted');
+    if (held.length) toast(plural(removed, 'entry') + ' deleted. ' + plural(kept.length, 'entry') + ' stay: ' + (held.length === kept.length ? 'their week is out for sign-off by email or was signed that way.' : 'a connected supervisor covers them, or their week is out for sign-off by email or was signed that way.'));
+    else toast(kept.length ? plural(removed, 'entry') + ' deleted. ' + plural(kept.length, 'entry') + ' under a connected supervisor stay; deleting those takes their approval.' : 'All entries deleted');
   });
 
   /* ---------- start over: wipe the logbook and return to setup; display choices stay ---------- */
@@ -3904,7 +3977,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       if (sync.userId && sync.userId !== me.user.id) {
         /* a different account on this phone (or the same login after the server's data was cleared):
            what the phone holds belongs to someone else, so start clean */
-        state = freshState(); saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; clearDocuments(); clearCe(); first = true; switched = true; changed = true;
+        state = freshState(); saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; clearDocuments(); clearCe(); clearSignoffs(); first = true; switched = true; changed = true;
       }
       sync.userId = me.user.id;
       sync.me = { profiles: me.profiles || { supervisee: !me.needsBootstrap, supervisor: false }, supervisorProfile: me.supervisorProfile || null, counts: me.connections || null };
@@ -3963,9 +4036,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         });
       }, Promise.resolve());
     }).then(function () {
-      /* the connection list, the weeks under each live connection, the deletion requests and the
-         notification settings ride along with every sync; if they cannot be fetched the last ones stand */
-      return loadConnections().then(loadAllWeeks).then(loadDeletions).then(loadNotifications).catch(function () { /* shown next time */ });
+      /* the connection list, the weeks under each live connection, the deletion requests, the notification
+         settings and the requests for sign-off by email ride along with every sync; if they cannot be fetched
+         the last ones stand */
+      return loadConnections().then(loadAllWeeks).then(loadDeletions).then(loadNotifications).then(loadSignoffs).catch(function () { /* shown next time */ });
     }).then(function () {
       finishApply();
       if (autoMirrorSites()) changed = true;
@@ -4157,7 +4231,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     auth.signOut();
     var keep = { palette: state.palette, chart: state.chart, step: state.step, supWeeks: state.supWeeks };
     state = freshState(); state.palette = keep.palette; state.chart = keep.chart; state.step = keep.step; state.supWeeks = keep.supWeeks;
-    saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; clearDocuments(); clearCe(); rememberSide('logbook');
+    saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; clearDocuments(); clearCe(); clearSignoffs(); rememberSide('logbook');
     dayOpen = {}; filterCat = 'all'; openCat = null; moveOpen = null; rmArm = null; supMoveOpen = null;
     renderAll(); go('dashboard'); showAccount('welcome');
   }
@@ -4274,7 +4348,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var box = $('connNotice');
     var waiting = conns.filter(function (c) { return c.role === 'supervisee' && c.status === 'requested' && !c.requestedByMe; });
     var asked = conns.filter(function (c) { return c.role === 'supervisor' && c.status === 'requested' && !c.requestedByMe; });
-    box.hidden = !waiting.length && !asked.length && !weekNoticesHtml(false) && !deletionNoticesHtml(false) && !siteNoticesHtml(false) && !reminderNoticesHtml(false);
+    box.hidden = !waiting.length && !asked.length && !weekNoticesHtml(false) && !deletionNoticesHtml(false) && !siteNoticesHtml(false) && !reminderNoticesHtml(false) && !signoffNoticesHtml(false);
     if (box.hidden) { box.innerHTML = ''; return; }
     var html = waiting.map(function (c) {
       var who = c.supervisor;
@@ -4288,6 +4362,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     html += deletionNoticesHtml(!!html);
     html += siteNoticesHtml(!!html);
     html += reminderNoticesHtml(!!html);
+    html += signoffNoticesHtml(!!html);
     box.innerHTML = html;
   }
   $('connNotice').addEventListener('click', function (ev) {
@@ -4678,9 +4753,44 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     list.sort(function (a, b) { var d = rank(b) - rank(a); if (d) return d; return (a.endedOn || '') < (b.endedOn || '') ? 1 : -1; });
     return list[0] || null;
   }
+  /* Requests for sign-off by email, for hours under a supervisor who has no account (the pages are further
+     down, with the rest of that feature). The phone keeps the list for the same reason it keeps the weeks:
+     a week that is out, or was signed that way, stays out of the log form. */
+  var SIGNOFF_KEY = 'praxisplus.signoffs';
+  var so = { enabled: false, days: 14, maxWeeks: 26, list: [], seen: {} };
+  try {
+    var rawSo = JSON.parse(localStorage.getItem(SIGNOFF_KEY) || 'null');
+    if (rawSo && typeof rawSo === 'object') { so.enabled = !!rawSo.enabled; so.list = Array.isArray(rawSo.list) ? rawSo.list : []; so.seen = rawSo.seen && typeof rawSo.seen === 'object' ? rawSo.seen : {}; }
+  } catch (e) { /* nothing cached */ }
+  function saveSignoffs() { try { localStorage.setItem(SIGNOFF_KEY, JSON.stringify({ enabled: so.enabled, list: so.list, seen: so.seen })); } catch (e) { /* storage unavailable */ } }
+  function clearSignoffs() { so.enabled = false; so.list = []; so.seen = {}; saveSignoffs(); }
+  /* a request holds its weeks until it is answered, withdrawn, or past its last day */
+  function signoffLive(r) { return r.status === 'sent' && new Date(r.expiresAt).getTime() > Date.now(); }
+  function signoffsForCard(localSupId) { var u = sync.ids.sup[localSupId]; return u ? so.list.filter(function (r) { return r.supervisorRecordId === u; }) : []; }
+  function signoffOut(localSupId) { return signoffsForCard(localSupId).filter(signoffLive)[0] || null; }
+  /* is the week holding this date, on this card, out for sign-off by email or signed that way? weeks on a card run Monday to Sunday */
+  function signoffLockFor(localSupId, dateIso) {
+    var list = signoffsForCard(localSupId); if (!list.length) return null;
+    var ws = weekStartFor(dateIso, 1), hit = null;
+    list.forEach(function (r) {
+      (r.weeks || []).forEach(function (w) {
+        if (hit || w.weekStart !== ws) return;
+        if (w.decision === 'approved') hit = { outside: true, signed: true, who: (r.signer && r.signer.name) || r.signerName, label: weekLabel(ws), request: r, week: w };
+        else if (w.decision === 'pending' && signoffLive(r)) hit = { outside: true, signed: false, who: r.signerName, label: weekLabel(ws), request: r, week: w };
+      });
+    });
+    return hit;
+  }
+  /* how a locked week is put into words: with a connected supervisor, out by email, or signed by email */
+  function lockWords(l) {
+    if (!l.outside) return { state: 'is with ' + esc(l.who) + ' for sign-off', entry: 'Ask them to return or reopen it to make changes.', date: ', or ask them to return or reopen the week.' };
+    if (l.signed) return { state: 'was signed by ' + esc(l.who) + ' by email', entry: 'A week signed by email stays as it was signed.', date: '.' };
+    return { state: 'is with ' + esc(l.who) + ' for sign-off by email', entry: 'Withdraw the request to make changes.', date: ', or withdraw the request.' };
+  }
   /* is the week holding this date, under this card, with the supervisor for sign-off? */
   function weekLockFor(localSupId, dateIso) {
     if (!localSupId || !ISO_DATE_RE.test(dateIso || '')) return null;
+    var byEmail = signoffLockFor(localSupId, dateIso); if (byEmail) return byEmail;
     var c = connForDate(localSupId, dateIso); if (!c) return null;
     var ws = weekStartFor(dateIso, c.weekStartDow);
     var w = weeksOf(c.id).filter(function (x) { return x.weekStart === ws; })[0];
@@ -6660,6 +6770,296 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     else if (b.dataset.yes) removeCeEntry();
   });
 
+  /* ---------- sign-off by email ----------
+     Hours logged under a supervisor who has no account cannot go through a connection. The person
+     asks for them to be signed by email instead: they choose closed weeks on that supervisor's card
+     and give the supervisor's address. The supervisor opens a link, says who they are, approves or
+     declines each week and signs, on a page the server shows them. This is the asking side: the
+     request, where it stands, and what came back. The list itself, and the lock it puts on the log
+     form, are with the weekly logs. */
+  var sf = { card: null, weeks: null, picked: {}, busy: false, ask: false };
+  var sq = { id: null, detail: null };
+
+  function takeSignoffs(r) {
+    if (!r) return;
+    if (typeof r.enabled === 'boolean') so.enabled = r.enabled;
+    if (r.days) so.days = r.days;
+    if (r.maxWeeks) so.maxWeeks = r.maxWeeks;
+    if (Array.isArray(r.requests)) so.list = r.requests;
+    saveSignoffs();
+  }
+  /* whatever shows requests is drawn again when the list moves */
+  function showSignoffs() {
+    renderConnNotice();
+    if (!$('sheet-supervisors').hidden) renderSupervisors();
+    if (!$('sheet-signoff').hidden) renderSignoff();
+    if (!$('sheet-signoff-one').hidden) renderSignoffOne();
+  }
+  function loadSignoffs() {
+    return api('/v1/signoffs').then(function (r) { takeSignoffs(r); showSignoffs(); return so.list; });
+  }
+  function signoffById(id) { for (var i = 0; i < so.list.length; i++) if (so.list[i].id === id) return so.list[i]; return null; }
+  function stampDay(stamp) { var d = new Date(stamp); return isNaN(d.getTime()) ? '' : fmtDateLong(d); }
+  function signoffCount(r, decision) { return (r.weeks || []).filter(function (w) { return w.decision === decision; }).length; }
+  /* 2 weeks signed, 1 declined */
+  function signoffResult(r) {
+    var a = signoffCount(r, 'approved'), d = signoffCount(r, 'declined'), out = [];
+    if (a) out.push(plural(a, 'week') + ' signed');
+    if (d) out.push((a ? d : plural(d, 'week')) + ' declined');
+    return out.join(', ');
+  }
+  function signoffMessage(err) {
+    var by = {
+      own_address: 'That is one of your own addresses. Enter your supervisor’s address.',
+      week_not_available: 'One of those weeks changed since this page opened. Check the list and send again.',
+      request_already_out: 'A request to this supervisor is already out. Withdraw it first, or wait for the answer.',
+      request_closed: 'That request is already closed.',
+      too_many_to_address: 'Three messages went to that address in the last day. Try again tomorrow.',
+      too_many_today: 'Too many requests and invitations went out from your account today. Try again tomorrow.',
+      too_many_weeks: 'A request holds ' + so.maxWeeks + ' weeks at most. Send the rest in a second request.',
+      supervisor_not_found: 'That supervisor is not on your account any more.',
+      signoff_off: 'Sign-off by email is not switched on yet.',
+      no_license_copy: 'No copy of a license came with this request.',
+      documents_off: 'Files cannot be opened right now.'
+    };
+    if (err && by[err.code]) return by[err.code];
+    if (err && err.status === 404) return 'That request is no longer on your account.';
+    return apiMessage(err);
+  }
+
+  /* what a supervisor card says about sign-off by email, and the button that opens it. A card that is
+     connected has the weekly logs instead, unless something was signed by email before the two connected. */
+  function signoffCardHtml(s, connected) {
+    var list = signoffsForCard(s.id), out = signoffOut(s.id), line = '', signed = 0;
+    if (out) line += '<div class="sc-conn"><span class="pill muted">Sign-off by email</span><span>' + plural(out.weeks.length, 'week') + ' waiting for ' + esc(out.signerEmail) + '</span></div>';
+    list.forEach(function (r) { signed += signoffCount(r, 'approved'); });
+    if (signed) line += '<div class="sc-rem">Signed by email: ' + plural(signed, 'week') + '</div>';
+    var shown = signedIn() && (list.length || (so.enabled && !connected));
+    return { line: line, btn: shown ? '<button type="button" data-signoff="' + s.id + '">Sign-off by email</button>' : '' };
+  }
+
+  /* an answer that came in is said on the dashboard until it is looked at or dismissed */
+  function signoffNoticesHtml(after) {
+    var html = '', since = Date.now() - 30 * 86400000;
+    so.list.forEach(function (r) {
+      if (r.status !== 'answered' || so.seen[r.id] || !r.answeredAt || new Date(r.answeredAt).getTime() < since) return;
+      html += '<div' + (after || html ? ' style="margin-top:10px"' : '') + '><b>' + esc((r.signer && r.signer.name) || r.signerName) + '</b> answered your request for sign-off by email: ' + esc(signoffResult(r)) + '.' +
+        '<div class="btns"><button type="button" class="btn-sm fill" data-signoff-one="' + r.id + '">View</button><button type="button" class="btn-sm" data-signoff-seen="' + r.id + '">Dismiss</button></div></div>';
+    });
+    return html;
+  }
+  $('connNotice').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.signoffOne) openSignoffOne(b.dataset.signoffOne);
+    if (b.dataset.signoffSeen) { so.seen[b.dataset.signoffSeen] = true; saveSignoffs(); renderConnNotice(); }
+  });
+
+  /* --- one supervisor's card: ask, see what is out, look back --- */
+  function signoffPill(r) {
+    if (r.status === 'answered') return '<span class="pill good">Answered</span>';
+    if (r.status === 'withdrawn') return '<span class="pill muted">Withdrawn</span>';
+    if (r.status === 'sent' && signoffLive(r)) return '<span class="pill muted">Waiting</span>';
+    return '<span class="pill muted">Not answered</span>';
+  }
+  function weekPill(w, r) {
+    if (w.decision === 'approved') return '<span class="pill good">Signed</span>';
+    if (w.decision === 'declined') return '<span class="pill warn">Declined</span>';
+    if (w.decision === 'withdrawn') return '<span class="pill muted">Withdrawn</span>';
+    if (w.decision === 'pending' && signoffLive(r)) return '<span class="pill muted">Waiting</span>';
+    return '<span class="pill muted">Not answered</span>';
+  }
+  function weekSize(w) { return plural(w.entryCount, 'entry') + ' · ' + hrs(w.totalMinutes) + ' h'; }
+  function pickedWeeks() { return Object.keys(sf.picked).filter(function (k) { return sf.picked[k]; }).sort(); }
+
+  function renderSignoff() {
+    var card = sf.card; if (!card) return;
+    var out = signoffOut(card.id), past = signoffsForCard(card.id).filter(function (r) { return r !== out; });
+    $('soWho').textContent = card.name;
+
+    $('soOutPanel').hidden = !out;
+    if (out) {
+      $('soOut').innerHTML = '<p class="fine" style="margin-bottom:6px">Sent to <b>' + esc(out.signerEmail) + '</b> on ' + esc(stampDay(out.createdAt)) + '. The link works until ' + esc(stampDay(out.expiresAt)) +
+        '. The hours in ' + (out.weeks.length === 1 ? 'this week' : 'these weeks') + ' are locked until they answer or you withdraw the request.</p>' +
+        out.weeks.map(function (w) { return '<div class="so-wk"><div class="head">' + esc(weekLabel(w.weekStart)) + ' <small>' + weekSize(w) + '</small></div></div>'; }).join('');
+      $('soWithdraw').hidden = sf.ask; $('soWithdraw').disabled = sf.busy;
+      $('soWithdrawConfirm').hidden = !sf.ask;
+      $('soWithdrawAsk').innerHTML = 'Withdraw the request to <b>' + esc(out.signerEmail) + '</b>? The link stops working and the ' + (out.weeks.length === 1 ? 'week is' : 'weeks are') + ' unlocked.';
+      $('soWithdrawYes').disabled = sf.busy; $('soWithdrawNo').disabled = sf.busy;
+    }
+
+    var canAsk = so.enabled && !out;
+    $('soAskPanel').hidden = !canAsk;
+    $('soOff').hidden = so.enabled;
+    if (canAsk) {
+      var weeks = sf.weeks, n = pickedWeeks().length;
+      if (weeks === null) $('soWeeks').innerHTML = '<p class="note" style="margin-top:14px">Looking for finished weeks…</p>';
+      else if (!weeks.length) $('soWeeks').innerHTML = '<p class="note" style="margin-top:14px">No finished week with hours under ' + esc(card.name) + ' is waiting for sign-off. A week can be sent once it has ended.</p>';
+      else $('soWeeks').innerHTML = weeks.map(function (w) {
+        return '<label class="so-week"><input type="checkbox" data-so-week="' + w.weekStart + '"' + (sf.picked[w.weekStart] ? ' checked' : '') + (sf.busy ? ' disabled' : '') + '>' +
+          '<span class="row-main"><span class="row-title">' + esc(weekLabel(w.weekStart)) + '</span><span class="row-sub">' + weekSize(w) + '</span></span></label>';
+      }).join('');
+      var some = !!(weeks && weeks.length);
+      $('soPickRow').hidden = !some || weeks.length < 2;
+      if (some) { $('soPickText').textContent = n + ' of ' + weeks.length + ' chosen'; $('soPickAll').textContent = n === weeks.length ? 'Clear' : 'Select all'; }
+      $('soLockNote').hidden = !some;
+      $('soSend').hidden = !some;
+      $('soSend').disabled = sf.busy || !n;
+      $('soSend').textContent = n > 1 ? 'Send the request for ' + n + ' weeks' : 'Send the request';
+      $('soEmail').disabled = sf.busy;
+    }
+
+    $('soPastPanel').hidden = !past.length;
+    $('soPast').innerHTML = past.map(function (r) {
+      var what = r.status === 'answered' ? signoffResult(r) : plural(r.weeks.length, 'week');
+      return '<button type="button" class="wk-row" data-so-one="' + r.id + '"><div class="row-main"><div class="row-title">Asked ' + esc(stampDay(r.createdAt)) + '</div>' +
+        '<div class="row-sub">' + esc(what) + ' · ' + esc(r.signerEmail) + '</div></div>' + signoffPill(r) + CHEV_R + '</button>';
+    }).join('');
+  }
+
+  /* the weeks that can be sent now, as the server has them */
+  function loadOpenWeeks() {
+    var mine = sf, card = mine.card; if (!card) return;
+    var u = sync.ids.sup[card.id];
+    if (!u || !so.enabled || signoffOut(card.id)) { mine.weeks = []; renderSignoff(); return; }
+    api('/v1/signoffs/weeks?supervisorRecordId=' + u).then(function (r) {
+      mine.weeks = (r && r.weeks) || [];
+      var keep = {}; mine.weeks.forEach(function (w) { if (mine.picked[w.weekStart]) keep[w.weekStart] = true; });
+      mine.picked = keep;
+      if (sf === mine) renderSignoff();
+    }, function (err) {
+      mine.weeks = [];
+      if (sf === mine) { renderSignoff(); $('soStatus').textContent = signoffMessage(err); }
+    });
+  }
+  function openSignoff(card) {
+    sf = { card: card, weeks: null, picked: {}, busy: false, ask: false };
+    var last = signoffsForCard(card.id)[0];
+    $('soEmail').value = last ? last.signerEmail : '';
+    $('soStatus').textContent = '';
+    renderSignoff(); openSheet('sheet-signoff');
+    /* what is on the phone goes up first, so the weeks offered are the weeks as they stand; the sync brings the requests with it */
+    var mine = sf, next = function () { if (sf === mine) loadOpenWeeks(); };
+    syncNow('signoff').then(next, next);
+  }
+  $('soBack').addEventListener('click', function () { closeSheet('sheet-signoff'); sf.card = null; });
+  $('soWeeks').addEventListener('change', function (ev) {
+    var box = ev.target.closest('[data-so-week]'); if (!box) return;
+    sf.picked[box.dataset.soWeek] = box.checked; $('soStatus').textContent = ''; renderSignoff();
+  });
+  $('soPickAll').addEventListener('click', function () {
+    var weeks = sf.weeks || [], all = pickedWeeks().length === weeks.length;
+    sf.picked = {}; if (!all) weeks.forEach(function (w) { sf.picked[w.weekStart] = true; });
+    $('soStatus').textContent = ''; renderSignoff();
+  });
+  $('soSend').addEventListener('click', function () {
+    if (sf.busy || !sf.card) return;
+    var email = $('soEmail').value.trim(), weeks = pickedWeeks(), u = sync.ids.sup[sf.card.id];
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('soStatus').textContent = 'Enter your supervisor’s email address.'; $('soEmail').focus(); return; }
+    if (!weeks.length || !u) return;
+    if (weeks.length > so.maxWeeks) { $('soStatus').textContent = signoffMessage({ code: 'too_many_weeks' }); return; }
+    sf.busy = true; $('soStatus').textContent = 'Sending…'; renderSignoff();
+    var mine = sf;
+    api('/v1/signoffs', { method: 'POST', body: { supervisorRecordId: u, email: email, weekStarts: weeks } }).then(function (r) {
+      mine.busy = false; mine.picked = {}; mine.weeks = [];
+      takeSignoffs(r);
+      if (sf === mine) $('soStatus').textContent = '';
+      showSignoffs(); toast('Request sent to ' + email);
+    }, function (err) {
+      mine.busy = false;
+      if (sf !== mine) { toast(signoffMessage(err)); return; }
+      renderSignoff(); $('soStatus').textContent = signoffMessage(err);
+      /* the list on the page was behind: bring it up to date */
+      if (err && (err.code === 'week_not_available' || err.code === 'request_already_out')) loadSignoffs().then(loadOpenWeeks, function () { /* the message stands */ });
+    });
+  });
+  $('soWithdraw').addEventListener('click', function () { sf.ask = true; $('soStatus').textContent = ''; renderSignoff(); });
+  $('soWithdrawNo').addEventListener('click', function () { sf.ask = false; renderSignoff(); });
+  $('soWithdrawYes').addEventListener('click', function () {
+    var out = sf.card ? signoffOut(sf.card.id) : null; if (sf.busy || !out) return;
+    sf.busy = true; renderSignoff();
+    var mine = sf;
+    api('/v1/signoffs/' + out.id + '/withdraw', { method: 'POST', body: {} }).then(function (r) {
+      mine.busy = false; mine.ask = false; mine.weeks = null;
+      takeSignoffs(r); showSignoffs(); toast('Request withdrawn');
+      if (sf === mine) loadOpenWeeks();
+    }, function (err) {
+      mine.busy = false; mine.ask = false;
+      if (sf !== mine) { toast(signoffMessage(err)); return; }
+      renderSignoff(); $('soStatus').textContent = signoffMessage(err);
+      /* answered or run out in the meantime: show it as it is now */
+      loadSignoffs().then(loadOpenWeeks, function () { /* the message stands */ });
+    });
+  });
+  $('soPast').addEventListener('click', function (ev) { var b = ev.target.closest('[data-so-one]'); if (b) openSignoffOne(b.dataset.soOne); });
+
+  /* --- one request: what was asked, what the supervisor stated, what they decided --- */
+  function renderSignoffOne() {
+    var r = sq.detail || signoffById(sq.id); if (!r) return;
+    var sent = 'Sent to ' + esc(r.signerEmail) + ' on ' + esc(stampDay(r.createdAt)) + '. ', line;
+    if (r.status === 'answered') line = sent + 'Answered on ' + esc(stampDay(r.answeredAt)) + ': ' + esc(signoffResult(r)) + '.';
+    else if (r.status === 'withdrawn') line = sent + 'You withdrew it.';
+    else if (signoffLive(r)) line = sent + 'The link works until ' + esc(stampDay(r.expiresAt)) + '.';
+    else line = sent + 'It was not answered by ' + esc(stampDay(r.expiresAt)) + ', when the link stopped working.';
+    $('sqHead').innerHTML = '<div class="wd-status"><div class="big">' + esc(r.signerName) + ' ' + signoffPill(r) + '</div><p class="fine">' + line + '</p></div>';
+
+    var g = r.signer;
+    $('sqSignerPanel').hidden = !g;
+    if (g) {
+      var rows = [['Name', esc(g.name)]];
+      if (g.credential) rows.push(['Credentials', esc(g.credential)]);
+      rows.push(['License number', esc(g.licenseNumber)]);
+      rows.push(['Issued by', esc(g.licenseState)]);
+      if (g.licenseValidUntil) rows.push(['Valid until', esc(fmtIso(g.licenseValidUntil))]);
+      rows.push(['License copy', g.licenseCopy ? '<button type="button" class="btn-sm" id="sqLicense">Open the copy</button>' : 'None added']);
+      $('sqSigner').innerHTML = '<dl class="so-kv">' + rows.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>'; }).join('') + '</dl>' +
+        (g.signatureImage ? '<img class="wd-sig" src="' + g.signatureImage + '" alt="Signature">' : '') +
+        '<p class="fine" style="margin-top:10px">As they entered it when they signed. Praxis Plus did not check these details against a licensing board.</p>';
+    }
+
+    $('sqWeeks').innerHTML = (r.weeks || []).map(function (w) {
+      var html = '<div class="so-wk"><div class="head">' + esc(weekLabelLong(w.weekStart)) + ' ' + weekPill(w, r) + '</div><p class="fine" style="margin:2px 0 0">' + weekSize(w) + '</p>';
+      if (w.decision === 'declined' && w.declineNote) html += '<p class="so-note"><b>What to fix:</b> ' + esc(w.declineNote) + '</p>';
+      (w.entries || []).forEach(function (e) {
+        var sub = [fmtDate(fromIso(e.entryDate))];
+        if (e.subcategoryName) sub.push(esc(e.subcategoryName));
+        if (e.modality && MOD_BY_ID[e.modality]) sub.push(MOD_BY_ID[e.modality].label);
+        if (e.siteName) sub.push(esc(e.siteName));
+        if (e.clientCode) sub.push('Client ' + esc(e.clientCode));
+        if (e.note) sub.push(esc(e.note));
+        html += '<div class="ro-row"><div class="row-main"><div class="row-title">' + esc(e.categoryName) + '</div><div class="row-sub">' + sub.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div></div><div class="row-h">' + hrs(e.minutes) + '<small>h</small></div></div>';
+      });
+      return html + '</div>';
+    }).join('');
+  }
+  function openSignoffOne(id) {
+    if (!signoffById(id)) return;
+    sq = { id: id, detail: null };
+    if (signoffById(id).status === 'answered' && !so.seen[id]) { so.seen[id] = true; saveSignoffs(); renderConnNotice(); }
+    $('sqStatus').textContent = '';
+    renderSignoffOne(); openSheet('sheet-signoff-one');
+    var mine = sq;
+    api('/v1/signoffs/' + id).then(function (res) {
+      mine.detail = res && res.request; if (sq === mine) renderSignoffOne();
+    }, function (err) { if (sq === mine) $('sqStatus').textContent = signoffMessage(err); });
+  }
+  $('sqBack').addEventListener('click', function () { closeSheet('sheet-signoff-one'); sq = { id: null, detail: null }; });
+  /* the copy of the license opens the way a document does: a link from the server that works for two minutes */
+  $('sqSigner').addEventListener('click', function (ev) {
+    if (!ev.target.closest('#sqLicense') || !sq.id) return;
+    var tab = null, line = $('sqStatus'), id = sq.id;
+    line.textContent = '';
+    /* the tab is opened in the tap itself; a browser blocks one that opens when the link arrives */
+    try { tab = window.open('', '_blank'); } catch (e) { tab = null; }
+    if (tab) { try { tab.opener = null; } catch (e2) { /* left as it is */ } }
+    api('/v1/signoffs/' + id + '/license', { method: 'POST', body: {} }).then(function (r) {
+      if (!r.inline) { if (tab && !tab.closed) tab.close(); location.href = r.url; return; }
+      if (tab && !tab.closed) { tab.location.replace(r.url); return; }
+      line.innerHTML = 'Your browser did not open a new tab. <a href="' + esc(r.url) + '" target="_blank" rel="noopener">Open the copy of the license</a> (the link works for two minutes).';
+    }, function (err) {
+      if (tab && !tab.closed) tab.close();
+      line.textContent = signoffMessage(err);
+    });
+  });
   /* ---------- boot ---------- */
   applyPalette();
   renderAll();
