@@ -1613,6 +1613,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <label class="switch"><span>Deletion requests<small class="sw-sub">Asked, approved and declined</small></span><input type="checkbox" id="ntDeletions" data-email="deletions"><i class="sw-ctl"></i></label>
       <label class="switch"><span>Reminders<small class="sw-sub">A week with hours in it that was not submitted</small></span><input type="checkbox" id="ntReminders" data-email="reminders"><i class="sw-ctl"></i></label>
       <p class="fine" id="ntEmailNote" style="margin-top:8px"></p>
+      <p class="fine" style="margin-top:6px">Reminders before a document's valid-until date are set under Settings, Documents.</p>
     </section>
     <section class="panel" id="ntOwnPanel">
       <div class="panel-head"><h2>Your own reminders</h2></div>
@@ -1658,6 +1659,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <section class="panel">
       <div class="panel-head"><h2>On your account</h2></div>
       <div id="dcList"></div>
+      <p class="fine" id="dcShown" hidden style="margin-top:12px"></p>
+    </section>
+    <section class="panel" id="dcRemPanel">
+      <div class="panel-head"><h2>Reminders</h2></div>
+      <p class="fine" style="margin-bottom:8px">An email to you before a document's valid-until date. No reminder is sent unless you add one here. Your reminders apply to every document on your account that has a valid-until date, and go out at 8 in the morning, your time.</p>
+      <div id="dcRem"></div>
     </section>
     <section class="panel" id="dcAddPanel">
       <div class="panel-head"><h2>Add a document</h2></div>
@@ -2771,6 +2778,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         connLine = '<div class="sc-conn"><span class="pill">Connected</span><span>' + esc(cn.supervisor.email || '') + ' reviews the hours logged under this card' + (cn.startedOn ? ', from ' + esc(fmtIso(cn.startedOn)) : '') + '</span></div>';
         /* reminders this supervisor set for the weekly log show on their card */
         if (supervisorDays(cn).length) connLine += '<div class="sc-rem">Reminders they set for you: ' + esc(remindersText(supervisorDays(cn))) + '</div>';
+        /* and so does the license copy they keep on their account, when there is one */
+        if (licenseCopyText(cn)) connLine += '<div class="sc-rem">License copy: ' + esc(licenseCopyText(cn)) + '</div>';
         var wk = weekAttention(cn);
         connBtn = '<button type="button" data-weeks="' + cn.id + '">Weekly logs' + (wk ? ' (' + wk + ')' : '') + '</button>' +
           '<button type="button" data-conn="' + cn.id + '">Connection</button>';
@@ -4332,6 +4341,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var rows = [[sup ? 'Supervisee' : 'Supervisor', name]];
     if (who.displayName && who.email) rows.push(['Email', who.email]);
     if (!sup && who.credentials) rows.push(['Credentials', who.credentials]);
+    /* the same line for both: the supervisee reads it, the supervisor sees what the supervisee is shown */
+    if (licenseCopyText(c)) rows.push([sup ? 'Your license copy, as they see it' : 'License copy', licenseCopyText(c)]);
     rows.push(['Hours shared from', c.startedOn ? fmtIso(c.startedOn) : 'The first entry']);
     if (c.endedOn) rows.push(['Ended on', fmtIso(c.endedOn)]);
     rows.push(['Week starts on', WEEKDAYS[c.weekStartDow] || 'Monday']);
@@ -5292,7 +5303,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
      submitted. No reminder is built in: one goes out only where the supervisee set it for
      themselves or a supervisor set it for them. Both may, and the server sends a single email
      for a day they share. The settings live on the server; the phone keeps the last copy it
-     was given, and which of a supervisor's reminders it has already pointed out. */
+     was given, and which of a supervisor's reminders it has already pointed out. The days a
+     person set for their documents travel with these settings; their page is in the documents part. */
   var NOTIF_KEY = 'praxisplus.notifications', MAX_REMINDERS = 3, LAST_REMINDER_DAY = 14;
   var EMAIL_KINDS = ['connections', 'weeks', 'deletions', 'reminders'];
   var notif = freshNotif(), remSeen = {};
@@ -5301,17 +5313,24 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (rawNotif && rawNotif.settings) notif = tidyNotif(rawNotif.settings);
     if (rawNotif && rawNotif.seen && typeof rawNotif.seen === 'object') remSeen = rawNotif.seen;
   } catch (e) { /* nothing cached */ }
-  function freshNotif() { return { emails: { connections: true, weeks: true, deletions: true, reminders: true }, ownReminderDays: [], superviseeReminderDays: [] }; }
+  function freshNotif() { return { emails: { connections: true, weeks: true, deletions: true, reminders: true }, ownReminderDays: [], superviseeReminderDays: [], documentReminderDays: [] }; }
   /* days after the week closes: whole numbers from 1 to 14, each once, in order, three at most */
   function tidyDays(list) {
     var out = [];
     (Array.isArray(list) ? list : []).forEach(function (d) { d = Math.round(+d); if (d >= 1 && d <= LAST_REMINDER_DAY && out.indexOf(d) < 0) out.push(d); });
     return out.sort(function (a, b) { return a - b; }).slice(0, MAX_REMINDERS);
   }
+  /* days before a document's valid-until date: whole numbers from 1 to 180, each once, in order, three at most */
+  function tidyDocDays(list) {
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (d) { d = Math.round(+d); if (d >= 1 && d <= 180 && out.indexOf(d) < 0) out.push(d); });
+    return out.sort(function (a, b) { return a - b; }).slice(0, MAX_REMINDERS);
+  }
   function tidyNotif(n) {
     var out = freshNotif(); n = n || {};
     EMAIL_KINDS.forEach(function (k) { if (n.emails && n.emails[k] === false) out.emails[k] = false; });
     out.ownReminderDays = tidyDays(n.ownReminderDays); out.superviseeReminderDays = tidyDays(n.superviseeReminderDays);
+    out.documentReminderDays = tidyDocDays(n.documentReminderDays);
     return out;
   }
   function saveNotif() { try { localStorage.setItem(NOTIF_KEY, JSON.stringify({ settings: notif, seen: remSeen })); } catch (e) { /* storage unavailable */ } }
@@ -5679,6 +5698,65 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   onSyncChange(function () { if (!syncing && (!$('view-settings').hidden || !$('view-sv-settings').hidden)) refreshDocuments(); });
 
+  /* --- what the other person on a connection is shown about a supervisor's license ---
+     The server says whether a copy is on file and the latest valid-until date among the copies.
+     Nothing else about a document leaves its owner's account. */
+  function licenseLine(copy) {
+    if (!copy || !copy.onFile) return '';
+    if (!copy.validUntil) return 'On file';
+    return 'On file, valid until ' + fmtIso(copy.validUntil) + (copy.validUntil < iso(todayDate()) ? ' (that date has passed)' : '');
+  }
+  function licenseCopyText(c) { return c && c.status === 'active' && c.supervisor ? licenseLine(c.supervisor.licenseCopy) : ''; }
+  /* the same line worked out from my own list, for the note that tells a supervisor what is shown */
+  function myLicenseLine() {
+    var copies = dc.list.filter(function (d) { return d.kind === 'license'; }), latest = null;
+    copies.forEach(function (d) { if (d.validUntil && (!latest || d.validUntil > latest)) latest = d.validUntil; });
+    return licenseLine({ onFile: copies.length > 0, validUntil: latest });
+  }
+
+  /* --- reminders before a valid-until date ---
+     None is built in. A person adds up to three, each a number of days before the date, and they
+     apply to every document of theirs that has one. The first to go out is the one furthest ahead. */
+  var DOC_REMINDER_CHOICES = [180, 120, 90, 60, 45, 30, 21, 14, 7, 3, 1], DOC_REMINDER_ORDER = [30, 7, 90, 60, 14, 1, 3, 45, 120, 180, 21];
+  var dcRemBusy = false;
+  function docReminderDays() { return (notif.documentReminderDays || []).slice().sort(function (a, b) { return b - a; }); }
+  function docReminderHtml() {
+    var days = docReminderDays();
+    var rows = days.map(function (d, i) {
+      var list = DOC_REMINDER_CHOICES.slice();
+      if (list.indexOf(d) < 0) { list.push(d); list.sort(function (a, b) { return b - a; }); }
+      var opts = list.filter(function (n) { return n === d || days.indexOf(n) < 0; }).map(function (n) {
+        return '<option value="' + n + '"' + (n === d ? ' selected' : '') + '>' + n + (n === 1 ? ' day' : ' days') + ' before the date</option>';
+      }).join('');
+      return '<div class="rem-row"><span class="rem-n">Reminder ' + (i + 1) + ' of ' + days.length + '</span>' +
+        '<button type="button" class="rem-x" data-doc-rem-rm="' + i + '" aria-label="Remove reminder ' + (i + 1) + '">Remove</button>' +
+        '<select data-doc-rem="' + i + '" aria-label="Reminder ' + (i + 1) + '">' + opts + '</select></div>';
+    }).join('');
+    return (rows || '<p class="rem-none">No reminders set. Nothing is sent.</p>') +
+      (days.length < MAX_REMINDERS ? '<button type="button" class="btn-sm rem-add" data-doc-rem-add="1">Add a reminder</button>' : '<p class="fine" style="margin-top:6px">Three reminders is the most.</p>');
+  }
+  function saveDocReminders(next, said) {
+    var before = notif;
+    dcRemBusy = true; $('dcStatus').textContent = '';
+    putNotifications({ documentReminderDays: next.slice().sort(function (a, b) { return a - b; }) }).then(function () {
+      dcRemBusy = false; renderDocuments(); toast(said);
+    }, function (err) {
+      dcRemBusy = false; notif = before; renderDocuments(); $('dcStatus').textContent = apiMessage(err) + ' Nothing was changed.';
+    });
+  }
+  function onDocReminderEdit(ev) {
+    if (dcRemBusy || dc.busy) return;
+    var t = ev.target, days = docReminderDays(), next = days.slice();
+    if (ev.type === 'change' && t.matches('select[data-doc-rem]')) { next[+t.dataset.docRem] = +t.value; saveDocReminders(next, 'Reminders saved'); return; }
+    if (ev.type !== 'click') return;
+    var b = t.closest('button'); if (!b) return;
+    if (b.dataset.docRemRm) { next.splice(+b.dataset.docRemRm, 1); saveDocReminders(next, next.length ? 'Reminders saved' : 'Reminders removed'); return; }
+    if (b.dataset.docRemAdd && days.length < MAX_REMINDERS) {
+      var free = DOC_REMINDER_ORDER.filter(function (n) { return days.indexOf(n) < 0; });
+      next.push(free[0]); saveDocReminders(next, 'Reminders saved');
+    }
+  }
+
   function docRowHtml(d) {
     var valid = docValidity(d), e = dc.edit && dc.edit.id === d.id ? dc.edit : null;
     var html = '<div class="dc-row"><div class="dc-head"><span class="dc-name">' + esc(d.title) + '</span><span class="pill">' + DOC_KINDS[d.kind] + '</span></div>' +
@@ -5719,6 +5797,14 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('dcLimit').hidden = !dc.enabled || !full;
     $('dcLimit').textContent = docMessage({ code: 'too_many_documents' });
     $('dcTakes').textContent = 'It takes a PDF, JPG, PNG, TIFF or HEIC file of up to ' + fileSize(dc.maxBytes) + '.';
+    /* a supervisor is told what the people they supervise are shown, in the words those people read */
+    var shown = myLicenseLine();
+    $('dcShown').hidden = !accountProfiles().supervisor || !dc.known;
+    $('dcShown').textContent = shown
+      ? 'Supervisees you are connected with see one line about your documents: License copy: ' + shown + '. They cannot open or list anything here.'
+      : 'When a license is on this page, supervisees you are connected with see that a license copy is on file, and its valid-until date if you enter one. They cannot open or list anything here.';
+    $('dcRemPanel').hidden = !dc.enabled;
+    $('dcRem').innerHTML = docReminderHtml();
     document.querySelectorAll('#dcKind button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.kind === dc.kind ? 'true' : 'false'); });
     $('dcPicked').hidden = !dc.file;
     $('dcPicked').innerHTML = dc.file ? esc(dc.file.name) + '<small>' + fileSize(dc.file.size) + '</small>' : '';
@@ -5734,6 +5820,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   function openDocuments() {
     dc.ask = null; dc.edit = null; $('dcStatus').textContent = '';
     resetDocForm(); renderDocuments(); openSheet('sheet-docs');
+    /* the reminder days travel with the notification settings */
+    loadNotifications().then(function () { if (!$('sheet-docs').hidden && !dc.busy && !dcRemBusy) renderDocuments(); }, function () { /* the last copy stands */ });
     loadDocuments().then(function () { if (!$('sheet-docs').hidden && !dc.busy) renderDocuments(); }, function (err) {
       /* a server from before documents were built */
       if (err && err.status === 404) { dc.enabled = false; dc.known = true; renderDocuments(); return; }
@@ -5856,6 +5944,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       docCall('/v1/documents/' + d.id, { method: 'PATCH', body: { title: title, kind: e.kind, validFrom: from, validUntil: until } }, 'Changes saved');
     }
   });
+  $('dcRem').addEventListener('click', onDocReminderEdit);
+  $('dcRem').addEventListener('change', onDocReminderEdit);
   $('dcBack').addEventListener('click', function () { closeSheet('sheet-docs'); });
   $('openDocs').addEventListener('click', openDocuments);
   $('svOpenDocs').addEventListener('click', openDocuments);
