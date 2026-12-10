@@ -638,6 +638,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .so-wk .head small{font-weight:400;font-size:13px;color:var(--ink-2)}
 .so-note{font-size:14px;line-height:1.45;margin:6px 0 0;color:var(--ink)}
 .so-pick{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 2px;font-size:13px;color:var(--ink-2)}
+.so-acts{display:flex;flex-direction:column;gap:10px}
+.so-acts .primary{margin-top:0}
+.so-acts .fine{margin:-4px 0 6px}
 .dc-prog .bar{margin-top:0}
 .dc-prog p{margin:6px 0 0}
 .dc-row .dc-form{margin-top:10px}
@@ -1924,6 +1927,15 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <section class="panel">
       <div class="panel-head"><h2>The weeks</h2></div>
       <div id="sqWeeks"></div>
+    </section>
+    <section class="panel" id="sqPaperPanel" hidden>
+      <div class="panel-head"><h2>For your records</h2></div>
+      <div class="so-acts">
+        <button class="primary" id="sqPdf">Download the record (PDF)</button>
+        <p class="fine">What was asked, what the supervisor entered, the statement they agreed to, each week's answer with its hours, and what happened when.</p>
+        <button class="secondary" id="sqZip">Download the packet (ZIP)</button>
+        <p class="fine" id="sqZipNote">The record and the copy of the license in one file.</p>
+      </div>
     </section>
     <p class="fine" id="sqStatus" role="status" aria-live="polite"></p>
   </div>
@@ -3414,6 +3426,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         return row;
       }));
       k.font('normal', 8.5, k.GRAY); k.text('License numbers are as entered by the supervisor and are shown as not verified until an organization attests them.', k.M, k.y); k.y += 14;
+      if (rows.some(function (r) { return r.byEmail; })) {
+        var mailed = doc.splitTextToSize('A week signed by email was signed through a link sent to the supervisor’s address. The name and the license details are as the supervisor entered them when signing.', k.W - 2 * k.M);
+        k.text(mailed, k.M, k.y - 3); k.y += mailed.length * 11;
+      }
     };
     return k;
   }
@@ -3482,7 +3498,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       if (!img && sg.recorded && sg.recorded.image) { img = sg.recorded.image; ratio = sg.recorded.ratio || 3; }
       if (img) { var ih = 46, iw = Math.min(colW, ih * ratio); try { doc.addImage(img, 'PNG', x, yy + 2, iw, ih); } catch (e) { /* a bad image is left out */ } }
       yy += 52; doc.setDrawColor(INK[0], INK[1], INK[2]); doc.line(x, yy, x + colW, yy); yy += 11;
-      font('normal', 8.5, GRAY); text(sg.recorded ? 'Signed in Praxis Plus on ' + sg.recorded.date : 'Signature', x, yy); yy += 16;
+      font('normal', 8.5, GRAY); text(sg.recorded ? (sg.recorded.byEmail ? 'Signed by email through Praxis Plus on ' : 'Signed in Praxis Plus on ') + sg.recorded.date : 'Signature', x, yy); yy += 16;
       font('normal', 10, INK); var nm = doc.splitTextToSize(sg.name || ' ', colW); text(nm, x, yy); yy += nm.length * 12 + 2;
       doc.setDrawColor(LINE[0], LINE[1], LINE[2]); doc.line(x, yy, x + colW, yy); yy += 11; font('normal', 8.5, GRAY); text('Printed name' + (i ? ' and credentials' : ''), x, yy); yy += 22;
       if (sg.recorded) { font('normal', 10, INK); text(sg.recorded.date, x, yy - 4); }
@@ -5224,8 +5240,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
 
   /* ---------- sign-offs in the reports ----------
-     The weeks of a period under connected supervisors, with the drawn signatures fetched from the
-     server, feed the "Weekly sign-off" section of both reports and the supervisor's signature block. */
+     The weeks of a period under connected supervisors, and the weeks a supervisor with no account signed
+     by email, with the drawn signatures fetched from the server, feed the "Weekly sign-off" section of
+     both reports and the supervisor's signature block. */
   function pngRatio(dataUrl) {
     try {
       var b = atob(dataUrl.split(',')[1].slice(0, 64));
@@ -5248,15 +5265,49 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         return { conn: c, weekStart: w.weekStart, label: weekLabel(w.weekStart), minutes: w.totalMinutes, status: w.status, statusText: t, submission: s, image: null, ratio: 3 };
       });
   }
+  /* Weeks on a card with no connection that were signed by email, or are out for it, go in the same table.
+     A week that was declined, withdrawn or never answered is not under sign-off and is left out. */
+  function emailSignoffRows(period) {
+    var want = period.supId ? sync.ids.sup[period.supId] : null, rows = [];
+    so.list.forEach(function (r) {
+      if (period.supId && r.supervisorRecordId !== want) return;
+      var g = r.signer || {};
+      (r.weeks || []).forEach(function (w) {
+        if ((period.to && w.weekStart > period.to) || (period.from && w.weekEnd < period.from)) return;
+        var status, t;
+        if (w.decision === 'approved') {
+          status = 'signed';
+          t = 'Signed by email by ' + (g.name || r.signerName) + (g.credential ? ', ' + g.credential : '') +
+            (g.licenseNumber ? ', license ' + g.licenseNumber + (g.licenseState ? ', ' + g.licenseState : '') + ' (not verified)' : '') + ' on ' + fmtIso((r.answeredAt || '').slice(0, 10));
+        } else if (w.decision === 'pending' && signoffLive(r)) {
+          status = 'submitted';
+          t = 'Sent by email to ' + r.signerName + ' on ' + fmtIso(r.createdAt.slice(0, 10)) + ', waiting for signature';
+        } else return;
+        rows.push({ conn: null, byEmail: true, request: r, weekStart: w.weekStart, label: weekLabel(w.weekStart), minutes: w.totalMinutes, status: status, statusText: t,
+          submission: { signedName: g.name || r.signerName, signedCredential: g.credential || '', signedAt: r.answeredAt || '' }, image: null, ratio: 3 });
+      });
+    });
+    return rows.sort(function (a, b) { return a.weekStart < b.weekStart ? -1 : a.weekStart > b.weekStart ? 1 : 0; });
+  }
   function withSignatures(rows) {
-    var signed = rows.filter(function (r) { return r.status === 'signed' && r.submission && r.submission.hasSignatureImage; });
+    var signed = rows.filter(function (r) { return r.status === 'signed' && !r.byEmail && r.submission && r.submission.hasSignatureImage; });
+    /* a request signed by email carries one drawn signature for all its weeks */
+    var mailed = {}; rows.forEach(function (r) { if (r.byEmail && r.status === 'signed') (mailed[r.request.id] = mailed[r.request.id] || []).push(r); });
     return Promise.all(signed.map(function (r) {
       return api('/v1/connections/' + r.conn.id + '/weeks/' + r.weekStart).then(function (d) {
         if (d && d.week && d.week.signatureImage) { r.image = d.week.signatureImage; r.ratio = pngRatio(r.image); }
       }, function () { /* the row goes out without the picture */ });
-    })).then(function () {
-      var last = rows.filter(function (r) { return r.status === 'signed'; }).slice(-1)[0];
-      var signature = last ? { image: last.image, ratio: last.ratio, name: (last.submission.signedName || '') + (last.submission.signedCredential ? '\n' + last.submission.signedCredential : ''), date: fmtIso(last.submission.signedAt.slice(0, 10)) } : null;
+    }).concat(Object.keys(mailed).map(function (id) {
+      return api('/v1/signoffs/' + id).then(function (d) {
+        var img = d && d.request && d.request.signer && d.request.signer.signatureImage;
+        if (img) mailed[id].forEach(function (r) { r.image = img; r.ratio = pngRatio(img); });
+      }, function () { /* the rows go out without the picture */ });
+    }))).then(function () {
+      var last = rows.filter(function (r) { return r.status === 'signed' && !r.byEmail; }).slice(-1)[0];
+      /* the signature block takes the most recent signature on record, whichever way it was given */
+      var byMail = rows.filter(function (r) { return r.status === 'signed' && r.byEmail; }).sort(function (a, b) { return a.submission.signedAt < b.submission.signedAt ? -1 : 1; }).slice(-1)[0];
+      if (byMail && (!last || byMail.submission.signedAt > last.submission.signedAt)) last = byMail;
+      var signature = last ? { image: last.image, ratio: last.ratio, name: (last.submission.signedName || '') + (last.submission.signedCredential ? '\n' + last.submission.signedCredential : ''), date: fmtIso(last.submission.signedAt.slice(0, 10)), byEmail: !!last.byEmail } : null;
       return { rows: rows, signature: signature };
     });
   }
@@ -5265,10 +5316,11 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (!signedIn()) return Promise.resolve(null);
     var want = period.supId ? sync.ids.sup[period.supId] : null;
     var cs = conns.filter(function (c) { return c.role === 'supervisee' && (c.status === 'active' || c.status === 'ended') && (!want || c.supervisorRecordId === want); });
-    if (!cs.length) return Promise.resolve(null);
+    var mail = emailSignoffRows(period);
+    if (!cs.length && !mail.length) return Promise.resolve(null);
     var rows = [];
     cs.forEach(function (c) { rows = rows.concat(signoffRows(weeksOf(c.id), c, period.from, period.to, cs.length > 1)); });
-    return withSignatures(rows);
+    return withSignatures(rows.concat(mail));
   }
 
   /* --- the supervisor's report on one supervisee: the hours under this connection and the signed weeks --- */
@@ -6778,7 +6830,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
      request, where it stands, and what came back. The list itself, and the lock it puts on the log
      form, are with the weekly logs. */
   var sf = { card: null, weeks: null, picked: {}, busy: false, ask: false };
-  var sq = { id: null, detail: null };
+  var sq = { id: null, detail: null, busy: false };
 
   function takeSignoffs(r) {
     if (!r) return;
@@ -7013,7 +7065,15 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       rows.push(['License copy', g.licenseCopy ? '<button type="button" class="btn-sm" id="sqLicense">Open the copy</button>' : 'None added']);
       $('sqSigner').innerHTML = '<dl class="so-kv">' + rows.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>'; }).join('') + '</dl>' +
         (g.signatureImage ? '<img class="wd-sig" src="' + g.signatureImage + '" alt="Signature">' : '') +
-        '<p class="fine" style="margin-top:10px">As they entered it when they signed. Praxis Plus did not check these details against a licensing board.</p>';
+        '<p class="fine" style="margin-top:10px">As they entered it when they signed. Praxis Plus did not check these details against a licensing board.</p>' +
+        (g.attestation ? '<p class="so-note" id="sqAttest"><b>The statement they agreed to:</b> ' + esc(g.attestation) + '</p>' : '');
+    }
+    /* the papers are made from the whole request, so they wait for it */
+    var whole = !!(sq.detail && g);
+    $('sqPaperPanel').hidden = !whole;
+    if (whole) {
+      $('sqPdf').disabled = sq.busy; $('sqZip').disabled = sq.busy;
+      $('sqZip').hidden = !g.licenseCopy; $('sqZipNote').hidden = !g.licenseCopy;
     }
 
     $('sqWeeks').innerHTML = (r.weeks || []).map(function (w) {
@@ -7033,7 +7093,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   function openSignoffOne(id) {
     if (!signoffById(id)) return;
-    sq = { id: id, detail: null };
+    sq = { id: id, detail: null, busy: false };
     if (signoffById(id).status === 'answered' && !so.seen[id]) { so.seen[id] = true; saveSignoffs(); renderConnNotice(); }
     $('sqStatus').textContent = '';
     renderSignoffOne(); openSheet('sheet-signoff-one');
@@ -7042,7 +7102,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       mine.detail = res && res.request; if (sq === mine) renderSignoffOne();
     }, function (err) { if (sq === mine) $('sqStatus').textContent = signoffMessage(err); });
   }
-  $('sqBack').addEventListener('click', function () { closeSheet('sheet-signoff-one'); sq = { id: null, detail: null }; });
+  $('sqBack').addEventListener('click', function () { closeSheet('sheet-signoff-one'); sq = { id: null, detail: null, busy: false }; });
   /* the copy of the license opens the way a document does: a link from the server that works for two minutes */
   $('sqSigner').addEventListener('click', function (ev) {
     if (!ev.target.closest('#sqLicense') || !sq.id) return;
@@ -7058,6 +7118,129 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     }, function (err) {
       if (tab && !tab.closed) tab.close();
       line.textContent = signoffMessage(err);
+    });
+  });
+
+  /* --- the record of one answered request, for the person's own files or an audit ---
+     A PDF drawn with the same pieces as the hours report: what was asked, what the supervisor entered, the
+     statement they agreed to, each week's answer with the hours they were shown, and what happened when.
+     The packet is that PDF and the copy of the license in one ZIP file, put together on the device. */
+  var SIGNOFF_STEPS = { sent: 'Request sent', license_added: 'Copy of the license added', license_removed: 'Copy of the license removed', answered: 'Answered and signed',
+    withdrawn: 'Request withdrawn', expired: 'The link ran out', license_viewed: 'Copy of the license opened' };
+  var SIGNOFF_BY = { you: 'The supervisee', supervisor: 'The supervisor, through the link', service: 'Praxis Plus' };
+  /* December 10, 2026 at 3:42 PM (UTC-5): the time where the report is made, with how far that is from UTC */
+  function stampTime(stamp) {
+    var d = new Date(stamp); if (isNaN(d.getTime())) return '';
+    var h = d.getHours(), m = d.getMinutes(), off = -d.getTimezoneOffset(), oh = Math.floor(Math.abs(off) / 60), om = Math.abs(off) % 60;
+    return fmtDateLong(d) + ' at ' + ((h % 12) || 12) + ':' + (m < 10 ? '0' : '') + m + (h < 12 ? ' AM' : ' PM') +
+      ' (UTC' + (off < 0 ? '-' : '+') + oh + (om ? ':' + (om < 10 ? '0' : '') + om : '') + ')';
+  }
+  function signoffFileWord(r) { return ((r.signer && r.signer.name) || r.signerName || 'supervisor').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'supervisor'; }
+  function buildSignoffRecord(r) {
+    var jsPDF = window.jspdf.jsPDF, doc = new jsPDF({ unit: 'pt', format: 'letter' });
+    var TH = THEME_BY_ID[state.palette] || THEMES[0], k = pdfKit(doc, TH.pdf, TH.tint), g = r.signer;
+    var me = state.name || (session && session.email) || '';
+    var para = function (text, size, color) {
+      k.font('normal', size, color); var lines = doc.splitTextToSize(text, k.W - 2 * k.M);
+      k.ensure(lines.length * (size + 3) + 6); k.text(lines, k.M, k.y, { lineHeightFactor: 1.33 }); k.y += lines.length * size * 1.33 + 8;
+    };
+    k.head('Sign-off by Email: Record');
+    k.meta([['Supervisee', me || '—'], ['Supervisor', r.signerName], ['Sent to', r.signerEmail], ['Sent', stampTime(r.createdAt)],
+      ['Answered', stampTime(r.answeredAt)], ['Result', signoffResult(r)], ['Record made', stampTime(new Date().toISOString())]]);
+
+    k.section('What the supervisor entered');
+    var rows = [['Name', g.name]];
+    if (g.credential) rows.push(['Credentials', g.credential]);
+    rows.push(['License number', g.licenseNumber]);
+    rows.push(['Issued by', g.licenseState]);
+    if (g.licenseValidUntil) rows.push(['License valid until', fmtIso(g.licenseValidUntil)]);
+    rows.push(['Copy of the license', g.licenseCopy ? g.licenseCopy.fileName + ' (' + fileSize(g.licenseCopy.bytes) + ')' : 'None added']);
+    if (g.signedFrom) rows.push(['Signed from network address', g.signedFrom]);
+    var sig = ['Drawn signature', g.signatureImage ? '' : 'None drawn'];
+    if (g.signatureImage) sig.image = { col: 1, src: g.signatureImage, ratio: pngRatio(g.signatureImage) };
+    rows.push(sig);
+    k.table([{ label: 'Detail', w: 170 }, { label: 'As entered', w: 334 }], rows);
+    para('The name and the license details are as the supervisor entered them when signing. Praxis Plus did not check them against a licensing board.', 8.5, k.GRAY);
+
+    if (g.attestation) { k.section('The statement the supervisor agreed to'); para(g.attestation, 9.5, k.INK); }
+
+    k.section('The weeks');
+    k.table([{ label: 'Week', w: 190 }, { label: 'Entries', w: 50, align: 'right' }, { label: 'Hours', w: 50, align: 'right' }, { label: 'Answer', w: 60 }, { label: 'What to fix', w: 154 }],
+      (r.weeks || []).map(function (w) {
+        return [weekLabelLong(w.weekStart), w.entryCount, hrs(w.totalMinutes), w.decision === 'approved' ? 'Signed' : w.decision === 'declined' ? 'Declined' : 'No answer', w.declineNote || ''];
+      }));
+
+    (r.weeks || []).forEach(function (w) {
+      if (!w.entries || !w.entries.length) return;
+      k.section('Hours as shown to the supervisor: ' + weekLabel(w.weekStart) + ' (' + (w.decision === 'approved' ? 'signed' : w.decision === 'declined' ? 'declined' : 'no answer') + ')');
+      k.table([{ label: 'Date', w: 62 }, { label: 'Type', w: 108 }, { label: 'Subcategory', w: 122 }, { label: 'Details', w: 162 }, { label: 'Hours', w: 50, align: 'right' }],
+        w.entries.map(function (e) {
+          var more = [];
+          if (e.modality && MOD_BY_ID[e.modality]) more.push(MOD_BY_ID[e.modality].label);
+          if (e.siteName) more.push(e.siteName);
+          if (e.clientCode) more.push('Client ' + e.clientCode);
+          if (e.note) more.push(e.note);
+          return [e.entryDate, e.categoryName, e.subcategoryName || '', more.join(' · '), hrs(e.minutes)];
+        }));
+    });
+
+    if (r.events && r.events.length) {
+      k.section('What happened');
+      k.table([{ label: 'When', w: 190 }, { label: 'What', w: 150 }, { label: 'By', w: 164 }],
+        r.events.map(function (e) { return [stampTime(e.at), SIGNOFF_STEPS[e.kind] || e.kind, SIGNOFF_BY[e.by] || '']; }));
+    }
+    k.foot('Praxis Plus · Sign-off by email record' + (me ? ' · ' + me : ''));
+    return doc;
+  }
+  function signoffPaperReady() {
+    if (!sq.detail || !sq.detail.signer || sq.busy) return false;
+    if (!window.jspdf || !window.jspdf.jsPDF) { $('sqStatus').textContent = 'The PDF tool did not load. Check the connection and open the app again.'; return false; }
+    return true;
+  }
+  /* the record is drawn from the request as the server has it at that moment, so the last thing that happened is in it */
+  function freshSignoff(mine) {
+    return api('/v1/signoffs/' + mine.id).then(function (res) {
+      if (!res || !res.request || !res.request.signer) throw new Error('the request did not come');
+      mine.detail = res.request; return mine.detail;
+    });
+  }
+  function signoffPaperDone(mine, words) {
+    mine.busy = false;
+    if (sq !== mine) return;
+    renderSignoffOne(); $('sqStatus').textContent = words;
+  }
+  $('sqPdf').addEventListener('click', function () {
+    if (!signoffPaperReady()) return;
+    var mine = sq;
+    mine.busy = true; $('sqStatus').textContent = 'Creating the record…'; renderSignoffOne();
+    freshSignoff(mine).then(function (r) {
+      var words = 'PDF created. It opens or saves through your download or share sheet.';
+      try { buildSignoffRecord(r).save('Praxis-Plus-sign-off-record-' + signoffFileWord(r) + '-' + iso(todayDate()) + '.pdf'); }
+      catch (err) { words = 'The PDF could not be created. Try again.'; }
+      signoffPaperDone(mine, words);
+    }, function (err) {
+      signoffPaperDone(mine, 'The record could not be brought up to date, so no PDF was made. ' + (err && err.code ? signoffMessage(err) : 'Check the connection and try again.'));
+    });
+  });
+  $('sqZip').addEventListener('click', function () {
+    if (!signoffPaperReady() || !sq.detail.signer.licenseCopy) return;
+    var mine = sq, copy = null;
+    mine.busy = true; $('sqStatus').textContent = 'Fetching the copy of the license…'; renderSignoffOne();
+    /* the copy comes through the same two-minute link as when it is opened, so this fetch is on the record too;
+       the record is drawn after it, so the packet's own fetch is in the record inside the packet */
+    api('/v1/signoffs/' + mine.id + '/license', { method: 'POST', body: {} }).then(function (link) {
+      return fetch(link.url).then(function (res) { if (!res.ok) throw new Error('the file did not come: ' + res.status); return res.arrayBuffer(); });
+    }).then(function (buf) {
+      copy = new Uint8Array(buf); return freshSignoff(mine);
+    }).then(function (r) {
+      var name = (r.signer.licenseCopy ? r.signer.licenseCopy.fileName : 'license').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_'), ok = false;
+      try {
+        ok = downloadBlob(zipBlob([{ name: 'Sign-off-record.pdf', bytes: new Uint8Array(buildSignoffRecord(r).output('arraybuffer')) }, { name: 'License copy/' + name, bytes: copy }]),
+          'Praxis-Plus-sign-off-packet-' + signoffFileWord(r) + '-' + iso(todayDate()) + '.zip');
+      } catch (err) { ok = false; }
+      signoffPaperDone(mine, ok ? 'Packet created: the record and the copy of the license. It saves through your download or share sheet.' : 'The packet could not be created on this device. Try again.');
+    }, function (err) {
+      signoffPaperDone(mine, (copy ? 'The record could not be brought up to date, so no packet was made. ' : 'The copy of the license could not be fetched, so no packet was made. ') + (err && err.code ? signoffMessage(err) : 'Check the connection and try again.'));
     });
   });
   /* ---------- boot ---------- */
