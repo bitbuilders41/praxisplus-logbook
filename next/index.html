@@ -645,7 +645,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   .view.three>.lane.a{grid-column:1;grid-row:span 2}
   .view.three>.lane.b,.view.three>.lane.c{grid-column:2}
   #view-dashboard{grid-template-rows:auto 1fr}
-  #view-settings,#view-sv-settings{grid-template-rows:auto auto 1fr}
+  #view-settings,#view-sv-settings,#view-ce-settings{grid-template-rows:auto auto 1fr}
   .lane{gap:16px}
   /* the combined dashboard says each thing once: the pace sits in the summary, the small print stays on the phone */
   .pace-line{display:block;margin-top:14px;padding-top:12px;border-top:1px solid var(--track);font-size:13.5px;line-height:1.45;color:var(--on-brand-2)}
@@ -685,6 +685,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   .fab-wrap{order:9;margin-left:auto;position:relative;display:block;height:auto}
   .fab{width:136px;height:40px;border-radius:10px;margin-top:0;justify-content:flex-start;padding-left:14px;box-shadow:none}
   .fab svg{width:18px;height:18px}
+  #btnCeAdd{width:156px}
   .fab-wrap span{position:absolute;left:42px;top:0;line-height:40px;font-size:14.5px;color:var(--on-brand);white-space:nowrap;pointer-events:none}
   .side-bar{position:fixed;top:12px;left:192px;width:256px;max-width:none;margin:0;padding:0;background:none;gap:6px;z-index:10}
   .side-bar button{flex:1;min-height:40px;font-size:13px;gap:6px}
@@ -694,7 +695,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   /* the page: the whole width, three columns */
   .view{max-width:1860px;padding:20px 28px 24px}
   .view.three:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
-  #view-dashboard,#view-settings,#view-sv-settings{grid-template-rows:none}
+  #view-dashboard,#view-settings,#view-sv-settings,#view-ce-settings{grid-template-rows:none}
   .view.three>.lane.a{grid-row:auto}
   .view.three>.lane.c{grid-column:3}
   /* the supervising home: requests and supervisees as cards, three across */
@@ -979,11 +980,55 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 <main id="view-ce" class="view wrap" hidden>
   <div id="ceCycles"></div>
   <section class="panel">
-    <div class="panel-head"><h2>Courses</h2><button type="button" class="btn-sm fill" id="ceAddEntry">Add a course</button></div>
+    <div class="panel-head"><h2>Courses</h2></div>
     <div id="ceEntries"></div>
   </section>
   <p class="fine" id="ceStatus" role="status" aria-live="polite"></p>
 </main>
+
+<main id="view-ce-settings" class="view three wrap" hidden>
+  <h1 class="view-title">Settings</h1>
+  <div class="lane a">
+  <section class="panel">
+    <div class="panel-head"><h2>You</h2></div>
+    <div class="inline-field"><label for="ceName">Name</label><input type="text" id="ceName" placeholder="Your name" autocomplete="name" maxlength="60"></div>
+    <p class="fine">The name on your continuing education reports.</p>
+  </section>
+  </div>
+  <div class="lane b">
+  <section class="panel">
+    <div class="panel-head"><h2>Certificates</h2></div>
+    <div class="list"><button class="list-row" id="ceOpenDocs">Documents<small id="ceDocsSummary"></small></button></div>
+    <p class="fine">A certificate added to a course is kept under Documents, with anything else you keep there, such as a copy of your license. Reminders before a valid-until date are set on that page.</p>
+  </section>
+  </div>
+  <div class="lane c">
+  <section class="panel">
+    <div class="panel-head"><h2>Account</h2></div>
+    <div class="list">
+      <div class="list-row plain">Signed in as<small id="ceAcctEmail"></small></div>
+      <button class="list-row" id="ceGoLogbook">My logbook<small id="ceGoLogbookSub"></small></button>
+      <button class="list-row" id="ceGoSupervising">Supervising<small id="ceGoSupervisingSub"></small></button>
+      <button class="list-row" id="ceSignOut">Sign out<small>Your record stays in your account</small></button>
+    </div>
+  </section>
+  </div>
+</main>
+
+<nav class="bar-nav" id="ceNav" aria-label="Education" hidden>
+  <div class="bar-in sv wrap">
+    <button class="tab" data-view="ce">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-4 9 4-9 4-9-4z"/><path d="M7 11v4.5c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5V11"/></svg>Courses
+    </button>
+    <div class="fab-wrap">
+      <button class="fab" id="btnCeAdd" aria-label="Add a course"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <span>Add a course</span>
+    </div>
+    <button class="tab" data-view="ce-settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Settings
+    </button>
+  </div>
+</nav>
 
 <nav class="bar-nav" id="svNav" aria-label="Supervising" hidden>
   <div class="bar-in sv wrap">
@@ -1256,6 +1301,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         <input type="text" id="suName" placeholder="Your name" maxlength="60" autocomplete="name">
         <label class="switch" id="suRoleLogRow"><span>I log my own clinical hours</span><input type="checkbox" id="suRoleLog" checked><i class="sw-ctl"></i></label>
         <label class="switch" id="suRoleSupRow"><span>I supervise other people's hours</span><input type="checkbox" id="suRoleSup"><i class="sw-ctl"></i></label>
+        <label class="switch" id="suRoleCeRow"><span>I track my continuing education</span><input type="checkbox" id="suRoleCe"><i class="sw-ctl"></i></label>
       </div>
     </fieldset>
     <div id="suLogFields">
@@ -1279,6 +1325,11 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         <input type="text" id="suCred" placeholder="Your credentials, for example LPC-S" maxlength="120" autocomplete="off">
         <input type="text" id="suLicense" placeholder="Your license number" maxlength="60" autocomplete="off">
         <p class="fine">These are your own, not your supervisor's. They are shown to the supervisees you connect with. The license number is marked as not verified until a clinic or program confirms it.</p>
+      </div>
+    </fieldset>
+    <fieldset class="f" id="suCeFields" hidden><legend>Your continuing education</legend>
+      <div class="group fields stack-fields">
+        <p class="fine">After this you say what you are renewing, a license or a certification, and what it asks for. Courses and their certificates are added as you complete them.</p>
       </div>
     </fieldset>
     <button class="primary" id="suStart">Save and start</button>
@@ -2355,26 +2406,34 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   /* ---------- views ----------
      Two sides share one screen: the logbook (dashboard, entries, progress, settings) and the
      supervising side (sv-home, sv-settings). Each has its own bottom bar; the view decides which shows. */
-  var VIEWS = ['dashboard', 'entries', 'progress', 'settings', 'sv-home', 'sv-settings', 'ce'];
+  var VIEWS = ['dashboard', 'entries', 'progress', 'settings', 'sv-home', 'sv-settings', 'ce', 'ce-settings'];
   function isSvView(v) { return v.indexOf('sv-') === 0; }
+  function isCeView(v) { return v === 'ce' || v === 'ce-settings'; }
   function showView(name) {
     if (name === 'progress' && isWide()) name = 'dashboard';
     var v = VIEWS.indexOf(name) >= 0 ? name : (lastSide() === 'supervising' ? 'sv-home' : lastSide() === 'education' ? 'ce' : 'dashboard');
-    /* the continuing education page is for a login that has set it up */
-    if (v === 'ce' && signedIn() && sync.me && !accountProfiles().ce) v = accountProfiles().supervisor && !accountProfiles().supervisee ? 'sv-home' : 'dashboard';
+    /* once the server has said which sides a login has, it is kept on one of them: the continuing
+       education pages are for a login with that side, and a login with no logbook is not left on
+       the logbook's pages (a supervisor, or someone here for continuing education alone) */
+    if (signedIn() && sync.me) {
+      var has = accountProfiles(), own = has.supervisee || localHasLogbook();
+      if (isCeView(v) && !has.ce) v = !own && has.supervisor ? 'sv-home' : 'dashboard';
+      else if (!isSvView(v) && !isCeView(v) && !own && (has.supervisor || has.ce)) v = has.supervisor ? 'sv-home' : 'ce';
+    }
     VIEWS.forEach(function (k) { $('view-' + k).hidden = k !== v; });
     document.querySelectorAll('.tab').forEach(function (b) { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    var sv = isSvView(v), edu = v === 'ce';
-    $('mainNav').hidden = sv || edu; $('svNav').hidden = !sv;
+    var sv = isSvView(v), edu = isCeView(v);
+    $('mainNav').hidden = sv || edu; $('svNav').hidden = !sv; $('ceNav').hidden = !edu;
     rememberSide(sv ? 'supervising' : edu ? 'education' : 'logbook');
     if (v === 'progress' || (v === 'dashboard' && isWide())) renderProgress();
     if (v === 'settings') renderSettings();
-    if (v === 'settings' || v === 'sv-settings') refreshDocuments();
+    if (v === 'settings' || v === 'sv-settings' || v === 'ce-settings') refreshDocuments();
     if (v === 'entries') renderLedger();
     if (v === 'dashboard') refreshConnections();
     if (v === 'sv-home') { renderSv(); refreshConnections(true); }
     if (v === 'sv-settings') renderSvSettings();
     if (v === 'ce') openCe();
+    if (v === 'ce-settings') renderCeSettings();
     renderModeSwitch();
     window.scrollTo(0, 0);
   }
@@ -3362,14 +3421,17 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
 
   /* ---------- first-run setup ----------
-     A login can be a supervisee, a supervisor, or both. The logbook is set up only for someone who
-     logs their own hours; a supervisor-only login goes straight to the supervising side. */
+     A login can log its own hours, supervise, track continuing education, or any mix of the three.
+     The logbook is set up only for someone who logs their own hours; a login without one goes
+     straight to the side it chose. */
   function needsSetup() {
     if (state.supervisors.length || state.entries.length || state.name) return false;
-    var p = accountProfiles(); return !(p.supervisee || p.supervisor);
+    var p = accountProfiles(); return !(p.supervisee || p.supervisor || p.ce);
   }
-  function setupRoles() { return { log: $('suRoleLog').checked, sup: $('suRoleSup').checked }; }
-  function renderSetupFields() { var r = setupRoles(); $('suLogFields').hidden = !r.log; $('suSupFields').hidden = !r.sup; }
+  function setupRoles() { return { log: $('suRoleLog').checked, sup: $('suRoleSup').checked, ce: $('suRoleCe').checked }; }
+  function renderSetupFields() { var r = setupRoles(); $('suLogFields').hidden = !r.log; $('suSupFields').hidden = !r.sup; $('suCeFields').hidden = !r.ce; }
+  /* a choice was changed: what the sheet said about the last try no longer applies */
+  function onSetupRole() { $('suStatus').textContent = ''; renderSetupFields(); }
   function openSetup(opts) {
     opts = opts || {};
     $('suName').value = state.name || ''; $('suProgram').value = state.program || ''; $('suStatus').textContent = '';
@@ -3378,10 +3440,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     /* adding the second side later: only that side's fields show, there is nothing to choose, and the sheet can be left */
     $('suRoleLog').checked = opts.side ? opts.side === 'logbook' : !p.supervisor;
     $('suRoleSup').checked = opts.side ? opts.side === 'supervising' : !!opts.supervisor;
-    $('suRoleLogRow').hidden = !!opts.side; $('suRoleSupRow').hidden = !!opts.side;
+    $('suRoleCe').checked = false;
+    $('suRoleLogRow').hidden = !!opts.side; $('suRoleSupRow').hidden = !!opts.side; $('suRoleCeRow').hidden = !!opts.side;
     $('suCancel').hidden = !opts.side;
-    $('suIntro').textContent = opts.side === 'supervising' ? 'This adds the supervising side to your account. Your logbook stays as it is.'
-      : opts.side === 'logbook' ? 'This adds a logbook for your own hours to your account. Your supervising side stays as it is.'
+    /* what stays as it is depends on what the login already has */
+    $('suIntro').textContent = opts.side === 'supervising' ? 'This adds the supervising side to your account. ' + (p.supervisee ? 'Your logbook stays as it is.' : 'The rest of your account stays as it is.')
+      : opts.side === 'logbook' ? 'This adds a logbook for your own hours to your account. ' + (p.supervisor ? 'Your supervising side stays as it is.' : 'The rest of your account stays as it is.')
       : 'A minute of setup so everything is attributed correctly. All of this can be changed later in Settings.';
     $('suStart').textContent = opts.side ? 'Save' : 'Save and start';
     $('suCred').value = (sync.me && sync.me.supervisorProfile && sync.me.supervisorProfile.credentials) || '';
@@ -3389,13 +3453,14 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('setupTitle').textContent = opts.side === 'supervising' ? 'Set up supervising' : opts.side === 'logbook' ? 'Set up your logbook' : 'Set up Praxis Plus';
     renderSetupFields(); openSheet('sheet-setup');
   }
-  $('suRoleLog').addEventListener('change', renderSetupFields);
-  $('suRoleSup').addEventListener('change', renderSetupFields);
+  $('suRoleLog').addEventListener('change', onSetupRole);
+  $('suRoleSup').addEventListener('change', onSetupRole);
+  $('suRoleCe').addEventListener('change', onSetupRole);
   $('suCancel').addEventListener('click', function () { closeSheet('sheet-setup'); });
   $('suStart').addEventListener('click', function () {
     var name = $('suName').value.trim().slice(0, 60); var r = setupRoles();
     if (!name) { $('suStatus').textContent = 'Enter your name to continue.'; $('suName').focus(); return; }
-    if (!r.log && !r.sup) { $('suStatus').textContent = 'Choose at least one: logging your own hours, or supervising.'; return; }
+    if (!r.log && !r.sup && !r.ce) { $('suStatus').textContent = 'Choose at least one: logging your own hours, supervising, or continuing education.'; return; }
     var supName = $('suSupName').value.trim().slice(0, 60);
     if (r.log && !supName) { $('suStatus').textContent = 'Enter your supervisor\u2019s name to continue.'; $('suSupName').focus(); return; }
     var supEmail = r.log ? $('suSupEmail').value.trim().toLowerCase() : '';
@@ -3411,11 +3476,18 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       sync.wantLogbook = true;
     }
     if (r.sup) { sync.pendingSupervisorProfile = { credentials: $('suCred').value.trim().slice(0, 120), licenseNumber: $('suLicense').value.trim().slice(0, 60) }; }
+    if (r.ce) sync.pendingCeProfile = true;
     /* the server confirms with the next sync; the screens can already assume it */
     if (sync.me && sync.me.profiles) { if (r.log) sync.me.profiles.supervisee = true; if (r.sup) sync.me.profiles.supervisor = true; }
     saveSync(); saveState(); closeSheet('sheet-setup'); renderAll();
-    if (r.sup && !r.log) { go('sv-home'); toast('Set up. Tap Invite to connect with a supervisee.'); }
-    else { go('dashboard'); toast(r.sup ? 'Set up. Use the two buttons at the top to move between your logbook and supervising.' : 'Set up. Tap Log hours to record a session.'); }
+    var sides = (r.log ? 1 : 0) + (r.sup ? 1 : 0) + (r.ce ? 1 : 0);
+    var between = sides > 2 ? 'Set up. Use the three buttons at the top to move between your logbook, supervising and continuing education.'
+      : r.log && r.sup ? 'Set up. Use the two buttons at the top to move between your logbook and supervising.'
+      : r.log && r.ce ? 'Set up. Use the two buttons at the top to move between your logbook and continuing education.'
+      : r.sup && r.ce ? 'Set up. Use the two buttons at the top to move between supervising and continuing education.' : '';
+    if (r.log) { go('dashboard'); toast(between || 'Set up. Tap Log hours to record a session.'); }
+    else if (r.sup) { go('sv-home'); toast(between || 'Set up. Tap Invite to connect with a supervisee.'); }
+    else { go('ce'); toast('Set up. Start with what you are renewing.'); openCeCycle(null); }
     /* with the supervisor's email given, the request to connect goes out from this one card straight away */
     if (firstCard && supEmail && signedIn()) sendConnectRequest(firstCard, supEmail, firstCard.since, null).catch(function () { /* said in a toast; Connect by email on the card tries again */ });
   });
@@ -3856,7 +3928,11 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       var prof = sync.pendingSupervisorProfile
         ? api('/v1/profiles/supervisor', { method: 'PUT', body: sync.pendingSupervisorProfile }).then(function (r) { sync.pendingSupervisorProfile = null; sync.me.supervisorProfile = r.supervisorProfile; sync.me.profiles.supervisor = true; })
         : Promise.resolve();
-      return Promise.all([namePush, boot, prof]);
+      /* continuing education chosen at set-up, before there is anything to renew on file */
+      var edu = sync.pendingCeProfile
+        ? api('/v1/profiles/ce', { method: 'PUT', body: {} }).then(function () { sync.pendingCeProfile = false; sync.me.profiles.continuingEducation = true; })
+        : Promise.resolve();
+      return Promise.all([namePush, boot, prof, edu]);
     }).then(function () {
       return pullAll(mode).then(function (n) { if (n) changed = true; });
     }).then(function () {
@@ -4019,6 +4095,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   function enterApp() {
     closeSheet('sheet-account'); applyPalette(); renderAll(); renderAccount();
+    /* the account is known now, so the page is one this login has: a supervisor with no logbook
+       opens on supervising, someone here for continuing education alone on that */
+    showView(location.hash.replace('#', ''));
     if (needsSetup()) openSetup();
   }
 
@@ -4109,9 +4188,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   function accountProfiles() {
     var p = sync.me && sync.me.profiles;
-    if (p) return { supervisee: !!p.supervisee, supervisor: !!p.supervisor, ce: !!p.continuingEducation };
+    /* continuing education chosen at set-up counts from that moment; the server hears of it with the next sync */
+    if (p) return { supervisee: !!p.supervisee, supervisor: !!p.supervisor, ce: !!p.continuingEducation || !!sync.pendingCeProfile };
     /* nothing heard from the server yet: a phone with a logbook on it is a supervisee's */
-    return { supervisee: localHasLogbook() || !!sync.cursor, supervisor: false, ce: false };
+    return { supervisee: localHasLogbook() || !!sync.cursor, supervisor: false, ce: !!sync.pendingCeProfile };
   }
   function other(c) { return c.role === 'supervisee' ? c.supervisor : c.supervisee; }
   function personLabel(p) { return (p && (p.displayName || p.email)) || 'Someone'; }
@@ -4166,21 +4246,18 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   function lastSide() {
     var s = ''; try { s = localStorage.getItem(SIDE_KEY) || ''; } catch (e) { /* unavailable */ }
     if (s === 'supervising' || s === 'logbook' || s === 'education') return s;
-    var p = accountProfiles(); return p.supervisor && !p.supervisee ? 'supervising' : 'logbook';
+    var p = accountProfiles(); return p.supervisor && !p.supervisee ? 'supervising' : p.ce && !p.supervisee ? 'education' : 'logbook';
   }
   function rememberSide(side) { try { localStorage.setItem(SIDE_KEY, side); } catch (e) { /* unavailable */ } }
   /* a login with more than one side gets a button for each under the header: the side in use is filled, the others are gray */
   function onSvSide() { return !$('view-sv-home').hidden || !$('view-sv-settings').hidden; }
-  function onCeSide() { return !$('view-ce').hidden; }
+  function onCeSide() { return !$('view-ce').hidden || !$('view-ce-settings').hidden; }
   function renderModeSwitch() {
     var p = accountProfiles(), sv = onSvSide(), edu = onCeSide();
-    /* the page in view keeps its button, and that page has no bar of its own, so there is always a
-       button that leads off it (after the last cycle is removed, for one) */
-    var showCe = p.ce || edu, showLog = p.supervisee || (showCe && !p.supervisor);
-    var sides = (showLog ? 1 : 0) + (p.supervisor ? 1 : 0) + (showCe ? 1 : 0);
+    var sides = (p.supervisee ? 1 : 0) + (p.supervisor ? 1 : 0) + (p.ce ? 1 : 0);
     $('sideBar').hidden = !(signedIn() && sides > 1);
     $('sideBar').classList.toggle('three', sides > 2);
-    $('sideLogbook').hidden = !showLog; $('sideSupervising').hidden = !p.supervisor; $('sideCe').hidden = !showCe;
+    $('sideLogbook').hidden = !p.supervisee; $('sideSupervising').hidden = !p.supervisor; $('sideCe').hidden = !p.ce;
     $('sideLogbook').setAttribute('aria-pressed', sv || edu ? 'false' : 'true');
     $('sideSupervising').setAttribute('aria-pressed', sv ? 'true' : 'false');
     $('sideCe').setAttribute('aria-pressed', edu ? 'true' : 'false');
@@ -5813,7 +5890,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var out = dc.list.filter(docExpired).length;
     return plural(dc.list.length, 'document') + (out ? ' · ' + out + ' expired' : '');
   }
-  function renderDocsSummaries() { var t = docsSummary(); $('docsSummary').textContent = t; $('svDocsSummary').textContent = t; }
+  function renderDocsSummaries() { var t = docsSummary(); $('docsSummary').textContent = t; $('svDocsSummary').textContent = t; $('ceDocsSummary').textContent = t; }
   function loadDocuments() {
     return api('/v1/documents').then(function (r) {
       if (r) {
@@ -5834,7 +5911,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     dc.at = Date.now();
     loadDocuments().catch(function () { /* the last count stands */ });
   }
-  onSyncChange(function () { if (!syncing && (!$('view-settings').hidden || !$('view-sv-settings').hidden)) refreshDocuments(); });
+  onSyncChange(function () { if (!syncing && (!$('view-settings').hidden || !$('view-sv-settings').hidden || !$('view-ce-settings').hidden)) refreshDocuments(); });
 
   /* --- what the other person on a connection is shown about a supervisor's license ---
      The server says whether a copy is on file and the latest valid-until date among the copies.
@@ -6088,6 +6165,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   $('dcBack').addEventListener('click', function () { closeSheet('sheet-docs'); });
   $('openDocs').addEventListener('click', openDocuments);
   $('svOpenDocs').addEventListener('click', openDocuments);
+  $('ceOpenDocs').addEventListener('click', openDocuments);
 
   /* ---------- continuing education ----------
      The third side of the app. A person says what they are renewing (a cycle: its dates, the hours
@@ -6124,8 +6202,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (!r) return r;
     ce.cycles = r.cycles || []; ce.entries = r.entries || []; ce.known = true;
     if (r.maxCycles) ce.maxCycles = r.maxCycles;
-    if (sync.me && sync.me.profiles && !!sync.me.profiles.continuingEducation !== ce.cycles.length > 0) {
-      sync.me.profiles.continuingEducation = ce.cycles.length > 0; saveSync();
+    /* a first cycle brings the side with it on the server; once an account has the side it keeps it */
+    if (ce.cycles.length && sync.me && sync.me.profiles && !sync.me.profiles.continuingEducation) {
+      sync.me.profiles.continuingEducation = true; saveSync();
     }
     return r;
   }
@@ -6515,12 +6594,28 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   $('goCe').addEventListener('click', openCeFromSettings);
   $('svGoCe').addEventListener('click', openCeFromSettings);
+
+  /* --- the Education side's own Settings page ---
+     The name is the one name the whole account goes by; the other two sides are reached from
+     here, or set up from here by someone who started with continuing education alone. */
+  function renderCeSettings() {
+    var p = accountProfiles();
+    $('ceName').value = state.name || '';
+    $('ceAcctEmail').textContent = session ? session.email : '';
+    $('ceGoLogbookSub').textContent = p.supervisee ? 'Your own hours' : 'Set up your own logbook';
+    $('ceGoSupervisingSub').textContent = p.supervisor ? 'Your supervisees and requests' : 'Set up a supervisor profile';
+  }
+  $('ceName').addEventListener('change', function () { state.name = this.value.trim().slice(0, 60); saveState(); renderHeader(); toast('Name saved'); });
+  $('ceGoLogbook').addEventListener('click', function () { if (accountProfiles().supervisee) go('dashboard'); else openSetup({ side: 'logbook' }); });
+  $('ceGoSupervising').addEventListener('click', function () { if (accountProfiles().supervisor) go('sv-home'); else openSetup({ side: 'supervising' }); });
+  $('ceSignOut').addEventListener('click', function () { $('signOut').click(); });
+  onSyncChange(function () { if (!$('view-ce-settings').hidden) renderCeSettings(); });
   $('ceCycles').addEventListener('click', function (ev) {
     var r = ev.target.closest('[data-report]'); if (r && !ce.busy) { openCeReport(r.dataset.report); return; }
     var b = ev.target.closest('[data-cycle]'); if (!b || ce.busy) return;
     openCeCycle(b.dataset.cycle === 'new' ? null : b.dataset.cycle);
   });
-  $('ceAddEntry').addEventListener('click', function () { if (!ce.busy && signedIn()) openCeEntry(null); });
+  $('btnCeAdd').addEventListener('click', function () { if (!ce.busy && signedIn()) openCeEntry(null); });
   $('ceEntries').addEventListener('click', function (ev) {
     var b = ev.target.closest('button'); if (!b || ce.busy) return;
     var e = ceById(ce.entries, b.dataset.entry || b.dataset.cert || '');
@@ -6574,7 +6669,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
        starts before the first view so a brand-new login's first request is one request, not two */
     var boot = syncNow('boot');
     showView(location.hash.replace('#', ''));
-    var settle = function () { if (needsSetup()) openSetup(); else if (!location.hash) showView(lastSide() === 'supervising' ? 'sv-home' : 'dashboard'); };
+    /* with the account heard from, the page is settled again: it may belong to a side this login does not have */
+    var settle = function () { if (needsSetup()) openSetup(); else showView(location.hash.replace('#', '')); };
     boot.then(settle, settle);
   } else { showView(location.hash.replace('#', '')); scheduleSync(200); }
 })();
