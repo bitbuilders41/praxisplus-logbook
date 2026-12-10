@@ -483,6 +483,36 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .side-bar button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line-strong);background:var(--line);color:var(--ink-2);font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .side-bar button svg{width:16px;height:16px}
 .side-bar button[aria-pressed="true"]{background:#2563EB;border-color:#2563EB;color:#FFFFFF}
+.side-bar.three{gap:6px}
+.side-bar.three button{font-size:13px;gap:5px;padding:0 4px}
+/* continuing education */
+.ce-cycle .ce-dates{font-size:13.5px;color:var(--ink-2);margin:-6px 0 12px}
+.ce-total{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.ce-total b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.ce-total span{font-size:13.5px;color:var(--ink-2)}
+.ce-topic{margin-top:12px}
+.ce-tline{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.ce-tline span:last-child{color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+#ceCycles{display:flex;flex-direction:column;gap:14px}
+#ceCycles:empty{display:none}
+.ce-more{margin:0}
+@media (min-width:700px){#ceCycles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.ce-more{grid-column:1/-1}}
+@media (min-width:1100px){#ceCycles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ce-topic .bar{margin-top:5px;height:5px}
+.ce-left{font-size:13.5px;color:var(--ink-2);margin:12px 0 0}
+.ce-row{padding:12px 0;border-top:1px solid var(--line)}
+.ce-row:first-child{border-top:0;padding-top:2px}
+.ce-row .ce-title{font-size:15px;font-weight:500;overflow-wrap:anywhere}
+.ce-row .ce-meta{font-size:13.5px;color:var(--ink-2);margin:2px 0 0}
+.ce-form{display:flex;flex-direction:column;gap:10px}
+.ce-form input,.ce-form select{margin:0}
+.ce-form .lab input,.ce-form .lab select{margin-top:6px}
+.ce-form .grid2 > *{min-width:0}
+.ce-form input[type="date"]{min-width:0;padding-inline:8px;font-size:15px}
+.ce-topics-head{font-size:14px;font-weight:500;margin:4px 0 0}
+#ccTopics{display:flex;flex-direction:column;gap:8px}
+.ce-trow{display:grid;grid-template-columns:1fr 92px auto;gap:8px;align-items:center}
+.ce-trow button{background:none;border:0;color:var(--danger);font-size:14px;padding:6px 2px}
 /* a question asked in place before something that cannot be taken back */
 .confirm{background:var(--brand-4);border-radius:10px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.45;color:var(--ink)}
 .confirm .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
@@ -655,6 +685,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   .side-bar{position:fixed;top:12px;left:192px;width:256px;max-width:none;margin:0;padding:0;background:none;gap:6px;z-index:10}
   .side-bar button{flex:1;min-height:40px;font-size:13px;gap:6px}
   .side-bar:not([hidden])~.bar-nav .bar-in{padding-left:464px}
+  .side-bar.three{width:372px}
+  .side-bar.three:not([hidden])~.bar-nav .bar-in{padding-left:580px}
   /* the page: the whole width, three columns */
   .view{max-width:1860px;padding:20px 28px 24px}
   .view.three:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -703,6 +735,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 <div class="side-bar wrap" id="sideBar" hidden role="group" aria-label="Which side of Praxis Plus is showing">
   <button type="button" id="sideLogbook" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>My logbook</button>
   <button type="button" id="sideSupervising" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 15.5a4.5 4.5 0 015.5 4.5"/></svg>Supervising</button>
+  <button type="button" id="sideCe" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-4 9 4-9 4-9-4z"/><path d="M7 11.5V16c1.5 1.3 3.2 2 5 2s3.5-.7 5-2v-4.5"/></svg>Education</button>
 </div>
 
 <!-- DASHBOARD -->
@@ -874,6 +907,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <button class="list-row" id="openNotif">Notifications<small id="notifSummary"></small></button>
       <button class="list-row" id="openDocs">Documents<small id="docsSummary"></small></button>
       <button class="list-row" id="goSupervising">Supervising<small id="goSupervisingSub"></small></button>
+      <button class="list-row" id="goCe">Continuing education<small id="goCeSub"></small></button>
       <button class="list-row" id="syncNow">Sync<small id="syncStatus"></small></button>
       <button class="list-row" id="signOut">Sign out<small>Your logbook stays in your account</small></button>
     </div>
@@ -929,11 +963,22 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <button class="list-row" id="svOpenNotif">Notifications<small id="svNotifSummary"></small></button>
       <button class="list-row" id="svOpenDocs">Documents<small id="svDocsSummary"></small></button>
       <button class="list-row" id="svGoLogbook">My logbook<small id="svGoLogbookSub"></small></button>
+      <button class="list-row" id="svGoCe">Continuing education<small id="svGoCeSub"></small></button>
       <button class="list-row" id="svSyncNow">Refresh<small id="svSyncStatus"></small></button>
       <button class="list-row" id="svSignOut">Sign out<small>Your connections stay in your account</small></button>
     </div>
   </section>
   </div>
+</main>
+
+<!-- CONTINUING EDUCATION: what a person is renewing, and the courses they completed -->
+<main id="view-ce" class="view wrap" hidden>
+  <div id="ceCycles"></div>
+  <section class="panel">
+    <div class="panel-head"><h2>Courses</h2><button type="button" class="btn-sm fill" id="ceAddEntry">Add a course</button></div>
+    <div id="ceEntries"></div>
+  </section>
+  <p class="fine" id="ceStatus" role="status" aria-live="polite"></p>
 </main>
 
 <nav class="bar-nav" id="svNav" aria-label="Supervising" hidden>
@@ -1652,6 +1697,60 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   </div>
 </div>
 
+<!-- CONTINUING EDUCATION: what is being renewed (a cycle) -->
+<div class="sheet" id="sheet-ce-cycle" hidden role="dialog" aria-modal="true" aria-labelledby="ccTitle">
+  <div class="sheet-top wrap"><button class="link" id="ccBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="ccTitle">What you are renewing</h2><span></span></div>
+  <div class="sheet-body wrap">
+    <section class="panel">
+      <p class="fine" id="ccIntro" style="margin-bottom:12px"></p>
+      <div class="ce-form">
+        <label class="lab">Name<input type="text" id="ccName" placeholder="Such as LPC, Colorado" maxlength="120" autocomplete="off"></label>
+        <div class="grid2">
+          <label class="lab">Cycle starts<input type="date" id="ccFrom"></label>
+          <label class="lab">Cycle ends<input type="date" id="ccUntil"></label>
+        </div>
+        <label class="lab">Hours it asks for<input type="number" id="ccHours" inputmode="decimal" min="0" step="0.25" placeholder="Such as 40"></label>
+        <p class="ce-topics-head">Hours that have to be on a topic</p>
+        <p class="fine" style="margin:-6px 0 0">Such as ethics. These are part of the total, not on top of it. Leave this empty if there are none.</p>
+        <div id="ccTopics"></div>
+        <button type="button" class="btn-sm" id="ccAddTopic" style="align-self:flex-start">Add a topic</button>
+        <button class="primary" id="ccSave" style="margin-top:4px">Save</button>
+      </div>
+    </section>
+    <section class="panel" id="ccRemovePanel" hidden>
+      <div id="ccRemoveBox"></div>
+    </section>
+    <p class="fine" id="ccStatus" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<!-- CONTINUING EDUCATION: one course -->
+<div class="sheet" id="sheet-ce-entry" hidden role="dialog" aria-modal="true" aria-labelledby="crsTitle">
+  <div class="sheet-top wrap"><button class="link" id="crsBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="crsTitle">A course</h2><span></span></div>
+  <div class="sheet-body wrap">
+    <section class="panel">
+      <div class="ce-form">
+        <label class="lab">Course title<input type="text" id="crsName" maxlength="200" autocomplete="off"></label>
+        <div class="grid2">
+          <label class="lab">Date completed<input type="date" id="crsDate"></label>
+          <label class="lab">Hours<input type="number" id="crsHours" inputmode="decimal" min="0" step="0.25"></label>
+        </div>
+        <label class="lab">Topic (optional)<input type="text" id="crsTopic" list="crsTopics" maxlength="60" autocomplete="off" placeholder="Such as Ethics"></label>
+        <datalist id="crsTopics"></datalist>
+        <label class="lab">Certificate (optional)<select id="crsCert"></select></label>
+        <input type="file" id="crsFile" hidden aria-label="The certificate">
+        <p class="dc-file" id="crsPicked" hidden></p>
+        <div class="dc-prog" id="crsProg" hidden><div class="bar"><div class="fill" id="crsBar" style="width:0"></div></div><p class="fine" id="crsProgText"></p></div>
+        <button class="primary" id="crsSave" style="margin-top:4px">Save</button>
+      </div>
+    </section>
+    <section class="panel" id="crsRemovePanel" hidden>
+      <div id="crsRemoveBox"></div>
+    </section>
+    <p class="fine" id="crsStatus" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
 <!-- DOCUMENTS: a license, a certificate or another file kept on the account -->
 <div class="sheet" id="sheet-docs" hidden role="dialog" aria-modal="true" aria-labelledby="dcTitle">
   <div class="sheet-top wrap"><button class="link" id="dcBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="dcTitle">Documents</h2><span></span></div>
@@ -2232,16 +2331,18 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   /* ---------- views ----------
      Two sides share one screen: the logbook (dashboard, entries, progress, settings) and the
      supervising side (sv-home, sv-settings). Each has its own bottom bar; the view decides which shows. */
-  var VIEWS = ['dashboard', 'entries', 'progress', 'settings', 'sv-home', 'sv-settings'];
+  var VIEWS = ['dashboard', 'entries', 'progress', 'settings', 'sv-home', 'sv-settings', 'ce'];
   function isSvView(v) { return v.indexOf('sv-') === 0; }
   function showView(name) {
     if (name === 'progress' && isWide()) name = 'dashboard';
-    var v = VIEWS.indexOf(name) >= 0 ? name : (lastSide() === 'supervising' ? 'sv-home' : 'dashboard');
+    var v = VIEWS.indexOf(name) >= 0 ? name : (lastSide() === 'supervising' ? 'sv-home' : lastSide() === 'education' ? 'ce' : 'dashboard');
+    /* the continuing education page is for a login that has set it up */
+    if (v === 'ce' && signedIn() && sync.me && !accountProfiles().ce) v = accountProfiles().supervisor && !accountProfiles().supervisee ? 'sv-home' : 'dashboard';
     VIEWS.forEach(function (k) { $('view-' + k).hidden = k !== v; });
     document.querySelectorAll('.tab').forEach(function (b) { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    var sv = isSvView(v);
-    $('mainNav').hidden = sv; $('svNav').hidden = !sv;
-    rememberSide(sv ? 'supervising' : 'logbook');
+    var sv = isSvView(v), edu = v === 'ce';
+    $('mainNav').hidden = sv || edu; $('svNav').hidden = !sv;
+    rememberSide(sv ? 'supervising' : edu ? 'education' : 'logbook');
     if (v === 'progress' || (v === 'dashboard' && isWide())) renderProgress();
     if (v === 'settings') renderSettings();
     if (v === 'settings' || v === 'sv-settings') refreshDocuments();
@@ -2249,6 +2350,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (v === 'dashboard') refreshConnections();
     if (v === 'sv-home') { renderSv(); refreshConnections(true); }
     if (v === 'sv-settings') renderSvSettings();
+    if (v === 'ce') openCe();
     renderModeSwitch();
     window.scrollTo(0, 0);
   }
@@ -3705,7 +3807,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       if (sync.userId && sync.userId !== me.user.id) {
         /* a different account on this phone (or the same login after the server's data was cleared):
            what the phone holds belongs to someone else, so start clean */
-        state = freshState(); saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; clearDocuments(); first = true; switched = true; changed = true;
+        state = freshState(); saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; clearDocuments(); clearCe(); first = true; switched = true; changed = true;
       }
       sync.userId = me.user.id;
       sync.me = { profiles: me.profiles || { supervisee: !me.needsBootstrap, supervisor: false }, supervisorProfile: me.supervisorProfile || null, counts: me.connections || null };
@@ -3903,6 +4005,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('syncStatus').classList.toggle('err', !!st.error);
     $('syncNote').textContent = sync.lastRejected ? 'One item was not accepted by the server (' + sync.lastRejected + '). Edit it to try again.' : '';
     $('goSupervisingSub').textContent = accountProfiles().supervisor ? 'Your supervisees and requests' : 'Set up a supervisor profile';
+    $('goCeSub').textContent = ceRowText();
   }
   onSyncChange(function () { if (!$('view-settings').hidden) renderAccount(); });
   $('syncNow').addEventListener('click', function () { syncNow('manual').then(function () { toast('Synced'); }, function () { renderAccount(); }); });
@@ -3950,7 +4053,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     auth.signOut();
     var keep = { palette: state.palette, chart: state.chart, step: state.step, supWeeks: state.supWeeks };
     state = freshState(); state.palette = keep.palette; state.chart = keep.chart; state.step = keep.step; state.supWeeks = keep.supWeeks;
-    saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; clearDocuments(); rememberSide('logbook');
+    saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; clearDocuments(); clearCe(); rememberSide('logbook');
     dayOpen = {}; filterCat = 'all'; openCat = null; moveOpen = null; rmArm = null; supMoveOpen = null;
     renderAll(); go('dashboard'); showAccount('welcome');
   }
@@ -3981,9 +4084,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   function accountProfiles() {
     var p = sync.me && sync.me.profiles;
-    if (p) return { supervisee: !!p.supervisee, supervisor: !!p.supervisor };
+    if (p) return { supervisee: !!p.supervisee, supervisor: !!p.supervisor, ce: !!p.continuingEducation };
     /* nothing heard from the server yet: a phone with a logbook on it is a supervisee's */
-    return { supervisee: localHasLogbook() || !!sync.cursor, supervisor: false };
+    return { supervisee: localHasLogbook() || !!sync.cursor, supervisor: false, ce: false };
   }
   function other(c) { return c.role === 'supervisee' ? c.supervisor : c.supervisee; }
   function personLabel(p) { return (p && (p.displayName || p.email)) || 'Someone'; }
@@ -4037,21 +4140,30 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   /* --- which side the phone was last on --- */
   function lastSide() {
     var s = ''; try { s = localStorage.getItem(SIDE_KEY) || ''; } catch (e) { /* unavailable */ }
-    if (s === 'supervising' || s === 'logbook') return s;
+    if (s === 'supervising' || s === 'logbook' || s === 'education') return s;
     var p = accountProfiles(); return p.supervisor && !p.supervisee ? 'supervising' : 'logbook';
   }
   function rememberSide(side) { try { localStorage.setItem(SIDE_KEY, side); } catch (e) { /* unavailable */ } }
-  /* a login with both sides gets two buttons under the header: the side in use is filled, the other is gray */
+  /* a login with more than one side gets a button for each under the header: the side in use is filled, the others are gray */
   function onSvSide() { return !$('view-sv-home').hidden || !$('view-sv-settings').hidden; }
+  function onCeSide() { return !$('view-ce').hidden; }
   function renderModeSwitch() {
-    var p = accountProfiles(), sv = onSvSide();
-    $('sideBar').hidden = !(signedIn() && p.supervisee && p.supervisor);
-    $('sideLogbook').setAttribute('aria-pressed', sv ? 'false' : 'true');
+    var p = accountProfiles(), sv = onSvSide(), edu = onCeSide();
+    /* the page in view keeps its button, and that page has no bar of its own, so there is always a
+       button that leads off it (after the last cycle is removed, for one) */
+    var showCe = p.ce || edu, showLog = p.supervisee || (showCe && !p.supervisor);
+    var sides = (showLog ? 1 : 0) + (p.supervisor ? 1 : 0) + (showCe ? 1 : 0);
+    $('sideBar').hidden = !(signedIn() && sides > 1);
+    $('sideBar').classList.toggle('three', sides > 2);
+    $('sideLogbook').hidden = !showLog; $('sideSupervising').hidden = !p.supervisor; $('sideCe').hidden = !showCe;
+    $('sideLogbook').setAttribute('aria-pressed', sv || edu ? 'false' : 'true');
     $('sideSupervising').setAttribute('aria-pressed', sv ? 'true' : 'false');
+    $('sideCe').setAttribute('aria-pressed', edu ? 'true' : 'false');
     $('acctBtn').hidden = !signedIn();
   }
-  $('sideLogbook').addEventListener('click', function () { if (onSvSide()) go('dashboard'); });
+  $('sideLogbook').addEventListener('click', function () { if (onSvSide() || onCeSide()) go('dashboard'); });
   $('sideSupervising').addEventListener('click', function () { if (!onSvSide()) go('sv-home'); });
+  $('sideCe').addEventListener('click', function () { if (!onCeSide()) go('ce'); });
   $('goSupervising').addEventListener('click', function () { if (accountProfiles().supervisor) go('sv-home'); else openSetup({ side: 'supervising' }); });
   $('svGoLogbook').addEventListener('click', function () { if (accountProfiles().supervisee) go('dashboard'); else openSetup({ side: 'logbook' }); });
 
@@ -4390,6 +4502,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('svAcctEmail').textContent = session ? session.email : '';
     $('svSyncStatus').textContent = st.text; $('svSyncStatus').classList.toggle('err', !!st.error);
     $('svGoLogbookSub').textContent = accountProfiles().supervisee ? 'Your own hours' : 'Set up your own logbook';
+    $('svGoCeSub').textContent = ceRowText();
     $('svSitesSummary').textContent = sitesSummary();
     $('svNotifSummary').textContent = notifSummary('sv');
   }
@@ -5889,10 +6002,11 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       return null;
     });
   }
-  function openDocumentFile(d) {
+  /* `where` is the line that says what went wrong; the Documents page's own unless another page asks */
+  function openDocumentFile(d, where) {
     if (dc.busy) return;
-    var shown = !!DOC_SHOWN[d.contentType], tab = null;
-    $('dcStatus').textContent = '';
+    var shown = !!DOC_SHOWN[d.contentType], tab = null, line = $(where || 'dcStatus');
+    line.textContent = '';
     /* the tab is opened in the tap itself; a browser blocks one that opens when the link arrives */
     if (shown) { try { tab = window.open('', '_blank'); } catch (e) { tab = null; } }
     if (tab) { try { tab.opener = null; } catch (e2) { /* left as it is */ } }
@@ -5900,10 +6014,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       if (tab && !tab.closed) { tab.location.replace(r.url); return; }
       if (!shown) { location.href = r.url; return; }
       /* no tab was allowed: a link to tap, good for two minutes like the one it stands for */
-      $('dcStatus').innerHTML = 'Your browser did not open a new tab. <a href="' + esc(r.url) + '" target="_blank" rel="noopener">Open ' + esc(d.title) + '</a> (the link works for two minutes).';
+      line.innerHTML = 'Your browser did not open a new tab. <a href="' + esc(r.url) + '" target="_blank" rel="noopener">Open ' + esc(d.title) + '</a> (the link works for two minutes).';
     }, function (err) {
       if (tab && !tab.closed) tab.close();
-      $('dcStatus').textContent = docMessage(err);
+      line.textContent = docMessage(err);
       if (err && err.status === 404) loadDocuments().then(function () { if (!dc.busy) renderDocuments(); }, function () { /* the message stands */ });
     });
   }
@@ -5949,6 +6063,315 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   $('dcBack').addEventListener('click', function () { closeSheet('sheet-docs'); });
   $('openDocs').addEventListener('click', openDocuments);
   $('svOpenDocs').addEventListener('click', openDocuments);
+
+  /* ---------- continuing education ----------
+     The third side of the app. A person says what they are renewing (a cycle: its dates, the hours
+     it asks for, and any hours that have to be on a named topic) and adds each course they complete.
+     Nothing about what a license asks for is built in; it differs by state and by license. The
+     server keeps the record and does the adding up: a course counts toward every cycle whose dates
+     take in the day it was completed. Nothing of it is kept on the phone, so the page needs a
+     connection. A certificate is a document on the account, sent the same way the Documents page
+     sends one. */
+  var ce = freshCe();
+  function freshCe() {
+    return { cycles: [], entries: [], known: false, maxCycles: 10, busy: false, cycleId: null, topics: [], askCycle: false, entryId: null, askEntry: false, file: null, sent: null, certSent: null };
+  }
+  function clearCe() { ce = freshCe(); }
+  function ceRowText() { return accountProfiles().ce ? 'Your cycles and courses' : 'Set up what you are renewing'; }
+  /* hours as they were entered: 3, 6.5, 10.75 */
+  function ceNum(n) { return String(Math.round(n * 100) / 100); }
+  function ceHoursWord(n) { return ceNum(n) + (n === 1 ? ' hour' : ' hours'); }
+  function ceMessage(err) {
+    var by = {
+      bad_dates: 'The cycle has to end after it starts.',
+      topic_twice: 'A topic is listed twice. List each topic once.',
+      topic_hours: 'The hours on a topic cannot be more than the cycle asks for in all.',
+      too_many_cycles: 'An account keeps up to ' + ce.maxCycles + ' cycles. Remove one to add another.',
+      too_many_entries: 'This account holds the most courses it can.',
+      no_such_document: 'That certificate is no longer on your account. Choose another, or none.'
+    };
+    if (err && by[err.code]) return by[err.code];
+    if (err && err.status === 404) return 'That is no longer on your account.';
+    return docMessage(err);
+  }
+  /* every answer from the server is the whole record; the page and the side buttons follow it */
+  function takeCe(r) {
+    if (!r) return r;
+    ce.cycles = r.cycles || []; ce.entries = r.entries || []; ce.known = true;
+    if (r.maxCycles) ce.maxCycles = r.maxCycles;
+    if (sync.me && sync.me.profiles && !!sync.me.profiles.continuingEducation !== ce.cycles.length > 0) {
+      sync.me.profiles.continuingEducation = ce.cycles.length > 0; saveSync();
+    }
+    return r;
+  }
+  function loadCe() { return api('/v1/ce').then(takeCe); }
+
+  /* --- the page --- */
+  function ceCycleHtml(c) {
+    var today = iso(todayDate()), left = Math.round((fromIso(c.endsOn) - todayDate()) / 86400000);
+    var when = today < c.startsOn ? 'Starts ' + fmtIso(c.startsOn) + '.' : today > c.endsOn ? 'This cycle ended ' + fmtIso(c.endsOn) + '.' : left === 0 ? 'Today is the last day of this cycle.' : left + (left === 1 ? ' day' : ' days') + ' left in this cycle.';
+    var short = Math.max(0, c.hoursRequired - c.hoursDone);
+    var html = '<section class="panel ce-cycle"><div class="panel-head"><h2>' + esc(c.name) + '</h2><button type="button" class="link" data-cycle="' + c.id + '">Edit</button></div>' +
+      '<p class="ce-dates">' + esc(fmtIso(c.startsOn) + ' to ' + fmtIso(c.endsOn)) + '</p>' +
+      '<div class="ce-total"><b>' + ceNum(c.hoursDone) + ' of ' + ceNum(c.hoursRequired) + ' hours</b><span>' + (short ? ceNum(short) + ' to go' : 'Met') + '</span></div>' +
+      '<div class="bar"><div class="fill" style="width:' + Math.min(100, c.hoursRequired ? c.hoursDone / c.hoursRequired * 100 : 0).toFixed(1) + '%"></div></div>';
+    c.topics.forEach(function (t) {
+      var togo = Math.max(0, t.required - t.done);
+      html += '<div class="ce-topic"><div class="ce-tline"><span>' + esc(t.topic) + '</span><span>' + ceNum(t.done) + ' of ' + ceNum(t.required) + (togo ? '' : ' · met') + '</span></div>' +
+        '<div class="bar"><div class="fill" style="width:' + Math.min(100, t.required ? t.done / t.required * 100 : 0).toFixed(1) + '%"></div></div></div>';
+    });
+    return html + '<p class="ce-left">' + esc(when) + '</p></section>';
+  }
+  function ceEntryHtml(e) {
+    /* a course completed outside every cycle is kept and says why it adds to nothing */
+    var counted = !ce.cycles.length || ce.cycles.some(function (c) { return e.completedOn >= c.startsOn && e.completedOn <= c.endsOn; });
+    var html = '<div class="ce-row"><div class="ce-title">' + esc(e.title) + '</div>' +
+      '<p class="ce-meta">' + esc(fmtIso(e.completedOn) + ' · ' + ceHoursWord(e.hours) + (e.topic ? ' · ' + e.topic : '')) + '</p>' +
+      (counted ? '' : '<p class="ce-meta ce-out">Outside the dates of ' + (ce.cycles.length === 1 ? 'your cycle' : 'your cycles') + ', so it is not counted.</p>') + '<div class="em-acts">';
+    if (e.certificate) html += '<button type="button" data-cert="' + e.id + '">Certificate</button>';
+    return html + '<button type="button" data-entry="' + e.id + '">Edit</button></div></div>';
+  }
+  function renderCe() {
+    var none = '<section class="panel"><div class="panel-head"><h2>Continuing education</h2></div><p class="fine" style="margin-bottom:12px">Say what you are renewing and the hours it asks for, and the courses you add are counted toward it.</p><button type="button" class="btn-sm fill" data-cycle="new">Set up what you are renewing</button></section>';
+    $('ceCycles').innerHTML = !ce.known ? '' : (ce.cycles.length ? ce.cycles.map(ceCycleHtml).join('') +
+      (ce.cycles.length < ce.maxCycles ? '<p class="ce-more"><button type="button" class="btn-sm" data-cycle="new">Add something else you are renewing</button></p>' : '') : none);
+    $('ceEntries').innerHTML = ce.entries.length ? ce.entries.map(ceEntryHtml).join('') : '<p class="rem-none" style="padding-bottom:0">' + (ce.known ? 'No courses yet. Add each one as you complete it.' : '') + '</p>';
+  }
+  /* shown each time the side opens; the record is read again from the server */
+  function openCe() {
+    $('ceStatus').textContent = ''; renderCe();
+    if (!signedIn()) { $('ceStatus').textContent = 'Sign in to keep track of continuing education.'; return; }
+    loadCe().then(function () { if (!$('view-ce').hidden) { renderCe(); renderModeSwitch(); } }, function (err) { $('ceStatus').textContent = ce.known ? ceMessage(err) : 'Continuing education needs a connection. ' + ceMessage(err); });
+  }
+  function ceById(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+  /* after a change: the page behind, the side buttons, the Settings rows */
+  function ceChanged() {
+    renderCe(); renderModeSwitch();
+    $('goCeSub').textContent = ceRowText(); $('svGoCeSub').textContent = ceRowText();
+  }
+
+  /* --- what is being renewed --- */
+  function ceTopicsHtml() {
+    return ce.topics.map(function (t, i) {
+      return '<div class="ce-trow"><input type="text" data-topic="' + i + '" maxlength="60" autocomplete="off" placeholder="Topic" aria-label="Topic ' + (i + 1) + '" value="' + esc(t.topic) + '">' +
+        '<input type="number" data-topic-hours="' + i + '" inputmode="decimal" min="0" step="0.25" placeholder="Hours" aria-label="Hours on topic ' + (i + 1) + '" value="' + esc(t.hours) + '">' +
+        '<button type="button" data-topic-rm="' + i + '" aria-label="Remove topic ' + (i + 1) + '">Remove</button></div>';
+    }).join('');
+  }
+  function readCeTopics() {
+    document.querySelectorAll('#ccTopics [data-topic]').forEach(function (f) { ce.topics[+f.dataset.topic].topic = f.value; });
+    document.querySelectorAll('#ccTopics [data-topic-hours]').forEach(function (f) { ce.topics[+f.dataset.topicHours].hours = f.value; });
+  }
+  function renderCeCycleForm() {
+    var c = ce.cycleId ? ceById(ce.cycles, ce.cycleId) : null;
+    $('ccTopics').innerHTML = ceTopicsHtml();
+    $('ccTopics').hidden = !ce.topics.length;
+    $('ccAddTopic').hidden = ce.topics.length >= 10;
+    $('ccRemovePanel').hidden = !c;
+    $('ccRemoveBox').innerHTML = !c ? '' : ce.askCycle
+      ? '<div class="confirm stop"><p>Remove <b>' + esc(c.name) + '</b>? The courses you added stay on your account.</p><div class="btns"><button type="button" class="btn-sm stop" data-yes="1">Yes, remove it</button><button type="button" class="btn-sm" data-no="1">Keep it</button></div></div>'
+      : '<button type="button" class="link" style="color:var(--danger)" data-ask="1">Remove this cycle</button>';
+    document.querySelectorAll('#sheet-ce-cycle .sheet-body button, #sheet-ce-cycle .sheet-body input').forEach(function (b) { b.disabled = ce.busy; });
+  }
+  function openCeCycle(id) {
+    var c = id ? ceById(ce.cycles, id) : null, first = !c && !ce.cycles.length;
+    ce.cycleId = c ? c.id : null; ce.askCycle = false;
+    ce.topics = c ? c.topics.map(function (t) { return { topic: t.topic, hours: ceNum(t.required) }; }) : [];
+    $('ccName').value = c ? c.name : ''; $('ccFrom').value = c ? c.startsOn : ''; $('ccUntil').value = c ? c.endsOn : '';
+    $('ccHours').value = c ? ceNum(c.hoursRequired) : '';
+    $('ccIntro').textContent = first
+      ? 'To start, say what you are renewing: a license, a certification, anything that asks for continuing education. Enter what it asks for as your board states it. Praxis Plus has no rules built in, because they differ by state and by license.'
+      : 'The dates of the cycle and what it asks for, as your board states it. Courses you completed inside these dates count toward it.';
+    $('ccStatus').textContent = ''; renderCeCycleForm(); openSheet('sheet-ce-cycle');
+  }
+  function saveCeCycle() {
+    if (ce.busy) return;
+    readCeTopics();
+    var say = function (t) { $('ccStatus').textContent = t; };
+    var name = $('ccName').value.trim(), from = $('ccFrom').value, until = $('ccUntil').value, total = +$('ccHours').value;
+    say('');
+    if (!name) { say('Say what you are renewing.'); $('ccName').focus(); return; }
+    if (!from || !until) { say('Enter the day the cycle starts and the day it ends.'); return; }
+    if (until <= from) { say(ceMessage({ code: 'bad_dates' })); return; }
+    if (!(total > 0) || total > 9999) { say('Enter the hours the cycle asks for.'); $('ccHours').focus(); return; }
+    var topics = [], seen = {}, wrong = '';
+    ce.topics.forEach(function (t) {
+      var word = (t.topic || '').trim(), h = +t.hours;
+      if (!word && !t.hours) return;
+      if (!word) wrong = wrong || 'Name the topic, or remove its row.';
+      else if (!(h > 0)) wrong = wrong || 'Enter the hours for ' + word + ', or remove its row.';
+      else if (h > total) wrong = wrong || ceMessage({ code: 'topic_hours' });
+      else if (seen[word.toLowerCase()]) wrong = wrong || ceMessage({ code: 'topic_twice' });
+      seen[word.toLowerCase()] = true;
+      topics.push({ topic: word, hours: Math.round(h * 100) / 100 });
+    });
+    if (wrong) { say(wrong); return; }
+    var body = { name: name, startsOn: from, endsOn: until, hoursRequired: Math.round(total * 100) / 100, topics: topics }, first = !ce.cycles.length;
+    ce.busy = true; renderCeCycleForm();
+    api(ce.cycleId ? '/v1/ce/cycles/' + ce.cycleId : '/v1/ce/cycles', { method: ce.cycleId ? 'PATCH' : 'POST', body: body }).then(takeCe).then(function () {
+      ce.busy = false; closeSheet('sheet-ce-cycle'); ceChanged();
+      if (first) { go('ce'); toast('Set up. Add each course as you complete it.'); } else toast('Saved');
+    }, function (err) { ce.busy = false; renderCeCycleForm(); say(ceMessage(err)); });
+  }
+  function removeCeCycle() {
+    if (ce.busy || !ce.cycleId) return;
+    ce.busy = true; renderCeCycleForm();
+    api('/v1/ce/cycles/' + ce.cycleId + '/remove', { method: 'POST', body: {} }).then(takeCe).then(function () {
+      ce.busy = false; closeSheet('sheet-ce-cycle'); ceChanged(); toast('Removed');
+    }, function (err) { ce.busy = false; ce.askCycle = false; renderCeCycleForm(); $('ccStatus').textContent = ceMessage(err); });
+  }
+
+  /* --- one course --- */
+  function ceTopicWords() {
+    var words = [], seen = {};
+    var add = function (w) { w = (w || '').trim(); if (w && !seen[w.toLowerCase()]) { seen[w.toLowerCase()] = true; words.push(w); } };
+    ce.cycles.forEach(function (c) { c.topics.forEach(function (t) { add(t.topic); }); });
+    ce.entries.forEach(function (e) { add(e.topic); });
+    return words;
+  }
+  /* the certificate choices: none, the one already attached, the other certificates on the account, a new file */
+  function renderCeCertChoices(keep) {
+    var e = ce.entryId ? ceById(ce.entries, ce.entryId) : null, have = e && e.certificate ? e.certificate : null;
+    var opts = '<option value="">None</option>';
+    if (have) opts += '<option value="' + have.id + '">' + esc(have.title) + '</option>';
+    dc.list.forEach(function (d) { if (d.kind === 'certificate' && (!have || d.id !== have.id)) opts += '<option value="' + d.id + '">' + esc(d.title) + '</option>'; });
+    if (dc.enabled) opts += '<option value="new">Add a file…</option>';
+    $('crsCert').innerHTML = opts; $('crsCert').value = keep;
+    if ($('crsCert').value !== keep) $('crsCert').value = '';
+  }
+  function renderCeEntryForm() {
+    var e = ce.entryId ? ceById(ce.entries, ce.entryId) : null;
+    $('crsPicked').hidden = !ce.file;
+    $('crsPicked').innerHTML = ce.file ? esc(ce.file.name) + '<small>' + fileSize(ce.file.size) + '</small>' : '';
+    $('crsProg').hidden = ce.sent === null;
+    if (ce.sent !== null) { $('crsBar').style.width = Math.round(ce.sent * 100) + '%'; $('crsProgText').textContent = ce.sent >= 1 ? 'Checking the file…' : 'Sending the certificate… ' + Math.round(ce.sent * 100) + '%'; }
+    $('crsRemovePanel').hidden = !e;
+    $('crsRemoveBox').innerHTML = !e ? '' : ce.askEntry
+      ? '<div class="confirm stop"><p>Remove <b>' + esc(e.title) + '</b>? Its hours come off your totals.' + (e.certificate ? ' The certificate stays under Documents.' : '') + '</p><div class="btns"><button type="button" class="btn-sm stop" data-yes="1">Yes, remove it</button><button type="button" class="btn-sm" data-no="1">Keep it</button></div></div>'
+      : '<button type="button" class="link" style="color:var(--danger)" data-ask="1">Remove this course</button>';
+    document.querySelectorAll('#sheet-ce-entry .sheet-body button, #sheet-ce-entry .sheet-body input, #sheet-ce-entry .sheet-body select').forEach(function (b) { b.disabled = ce.busy; });
+  }
+  function openCeEntry(id) {
+    var e = id ? ceById(ce.entries, id) : null;
+    ce.entryId = e ? e.id : null; ce.askEntry = false; ce.file = null; ce.sent = null;
+    $('crsTitle').textContent = e ? 'A course' : 'Add a course';
+    $('crsName').value = e ? e.title : ''; $('crsDate').value = e ? e.completedOn : iso(todayDate());
+    $('crsHours').value = e ? ceNum(e.hours) : ''; $('crsTopic').value = e ? e.topic : ''; $('crsFile').value = '';
+    $('crsTopics').innerHTML = ceTopicWords().map(function (w) { return '<option value="' + esc(w) + '">'; }).join('');
+    renderCeCertChoices(e && e.certificate ? e.certificate.id : '');
+    $('crsStatus').textContent = ''; renderCeEntryForm(); openSheet('sheet-ce-entry');
+    /* the certificates on the account, and what kinds of file are taken */
+    loadDocuments().then(function () { if (!$('sheet-ce-entry').hidden && !ce.busy) renderCeCertChoices($('crsCert').value); }, function () { /* the choices stay as they are */ });
+  }
+  /* a new certificate goes onto the account as a document first; the course then points at it */
+  function sendCeCertificate(title) {
+    var file = ce.file, type = docFileType(file), made = null;
+    var name = file.name.replace(/[\\\/\u0000-\u001f]/g, '_'); if (name.length > 200) name = name.slice(-200);
+    ce.sent = 0; renderCeEntryForm();
+    return api('/v1/documents', { method: 'POST', body: { kind: 'certificate', title: title.slice(0, 120), fileName: name, contentType: type, bytes: file.size } }).then(function (r) {
+      made = r.document;
+      return sendFile(r.upload, file, function (part) { ce.sent = part; renderCeEntryForm(); });
+    }).then(function () {
+      ce.sent = 1; renderCeEntryForm();
+      return api('/v1/documents/' + made.id + '/complete', { method: 'POST', body: {} });
+    }).then(function () { dc.at = 0; return made.id; });
+  }
+  function saveCeEntry() {
+    if (ce.busy) return;
+    var say = function (t) { $('crsStatus').textContent = t; };
+    var title = $('crsName').value.trim(), on = $('crsDate').value, h = +$('crsHours').value, topic = $('crsTopic').value.trim(), cert = $('crsCert').value;
+    say('');
+    if (!title) { say('Enter the title of the course.'); $('crsName').focus(); return; }
+    if (!on) { say('Enter the day you completed it.'); return; }
+    if (!(h > 0) || h > 999) { say('Enter the hours on the certificate.'); $('crsHours').focus(); return; }
+    if (Math.abs(h * 100 - Math.round(h * 100)) > 1e-6) { say('Hours go to two decimal places at most.'); return; }
+    if (cert === 'new') {
+      if (!ce.file) { say('Choose the certificate file, or set Certificate to None.'); return; }
+      if (!docFileType(ce.file)) { say(docMessage({ code: 'file_type' })); return; }
+      if (!ce.file.size) { say('That file is empty. Choose another.'); return; }
+      if (ce.file.size > dc.maxBytes) { say(docMessage({ code: 'file_too_large' })); return; }
+    }
+    ce.busy = true; renderCeEntryForm();
+    (cert === 'new' ? sendCeCertificate(title) : Promise.resolve(cert || null)).then(function (documentId) {
+      /* once the file is on the account, a second try uses it and does not send it again */
+      if (cert === 'new') { ce.file = null; ce.sent = null; ce.certSent = documentId; }
+      return api(ce.entryId ? '/v1/ce/entries/' + ce.entryId : '/v1/ce/entries', { method: ce.entryId ? 'PATCH' : 'POST',
+        body: { title: title, completedOn: on, hours: Math.round(h * 100) / 100, topic: topic, documentId: documentId } });
+    }).then(takeCe).then(function () {
+      var added = !ce.entryId;
+      ce.busy = false; ce.certSent = null; closeSheet('sheet-ce-entry'); ceChanged(); toast(added ? 'Course added' : 'Saved');
+    }, function (err) {
+      ce.busy = false; ce.sent = null;
+      if (ce.certSent) {
+        /* the certificate went up and the course did not save: show it as a choice so nothing is sent twice */
+        var kept = ce.certSent; ce.certSent = null;
+        loadDocuments().then(function () { renderCeCertChoices(kept); }, function () { /* the list stays */ });
+      }
+      renderCeEntryForm(); say(ceMessage(err));
+    });
+  }
+  function removeCeEntry() {
+    if (ce.busy || !ce.entryId) return;
+    ce.busy = true; renderCeEntryForm();
+    api('/v1/ce/entries/' + ce.entryId + '/remove', { method: 'POST', body: {} }).then(takeCe).then(function () {
+      ce.busy = false; closeSheet('sheet-ce-entry'); ceChanged(); toast('Course removed');
+    }, function (err) { ce.busy = false; ce.askEntry = false; renderCeEntryForm(); $('crsStatus').textContent = ceMessage(err); });
+  }
+
+  /* --- wiring --- */
+  function openCeFromSettings() {
+    if (accountProfiles().ce) { go('ce'); return; }
+    /* not set up yet: the first thing asked is what is being renewed */
+    $('ceStatus').textContent = '';
+    loadCe().then(function () { if (ce.cycles.length) { ceChanged(); go('ce'); } else openCeCycle(null); }, function (err) { toast(ceMessage(err)); });
+  }
+  $('goCe').addEventListener('click', openCeFromSettings);
+  $('svGoCe').addEventListener('click', openCeFromSettings);
+  $('ceCycles').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-cycle]'); if (!b || ce.busy) return;
+    openCeCycle(b.dataset.cycle === 'new' ? null : b.dataset.cycle);
+  });
+  $('ceAddEntry').addEventListener('click', function () { if (!ce.busy && signedIn()) openCeEntry(null); });
+  $('ceEntries').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b || ce.busy) return;
+    var e = ceById(ce.entries, b.dataset.entry || b.dataset.cert || '');
+    if (b.dataset.entry && e) openCeEntry(e.id);
+    else if (b.dataset.cert && e && e.certificate) openDocumentFile(e.certificate, 'ceStatus');
+  });
+  $('ccBack').addEventListener('click', function () { if (!ce.busy) closeSheet('sheet-ce-cycle'); });
+  $('ccAddTopic').addEventListener('click', function () { readCeTopics(); if (ce.topics.length < 10) ce.topics.push({ topic: '', hours: '' }); renderCeCycleForm(); });
+  $('ccTopics').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-topic-rm]'); if (!b || ce.busy) return;
+    readCeTopics(); ce.topics.splice(+b.dataset.topicRm, 1); renderCeCycleForm();
+  });
+  $('ccSave').addEventListener('click', saveCeCycle);
+  $('ccRemoveBox').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b || ce.busy) return;
+    if (b.dataset.ask) { readCeTopics(); ce.askCycle = true; renderCeCycleForm(); }
+    else if (b.dataset.no) { readCeTopics(); ce.askCycle = false; renderCeCycleForm(); }
+    else if (b.dataset.yes) removeCeCycle();
+  });
+  $('crsBack').addEventListener('click', function () { if (!ce.busy) closeSheet('sheet-ce-entry'); });
+  $('crsCert').addEventListener('change', function () {
+    if ($('crsCert').value !== 'new') { ce.file = null; renderCeEntryForm(); return; }
+    var endings = [];
+    Object.keys(dc.types).forEach(function (t) { dc.types[t].forEach(function (x) { endings.push('.' + x); }); endings.push(t); });
+    $('crsFile').accept = endings.join(','); $('crsFile').click();
+  });
+  $('crsFile').addEventListener('change', function () {
+    var f = $('crsFile').files && $('crsFile').files[0]; if (!f) return;
+    ce.file = f; $('crsStatus').textContent = '';
+    if (!docFileType(f)) $('crsStatus').textContent = docMessage({ code: 'file_type' });
+    else if (f.size > dc.maxBytes) $('crsStatus').textContent = docMessage({ code: 'file_too_large' });
+    renderCeEntryForm();
+  });
+  $('crsSave').addEventListener('click', saveCeEntry);
+  $('crsRemoveBox').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b || ce.busy) return;
+    if (b.dataset.ask) { ce.askEntry = true; renderCeEntryForm(); }
+    else if (b.dataset.no) { ce.askEntry = false; renderCeEntryForm(); }
+    else if (b.dataset.yes) removeCeEntry();
+  });
 
   /* ---------- boot ---------- */
   applyPalette();
