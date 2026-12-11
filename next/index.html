@@ -387,6 +387,20 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .switch input:focus-visible + .sw-ctl{outline:2px solid var(--brand-2);outline-offset:2px}
 .switch .sw-state{font-size:12.5px;color:var(--ink-2);margin-left:auto;min-width:0}
 
+/* a plain list of what the full export holds */
+.plain-list{margin:8px 0 4px;padding-left:20px;font-size:14px;line-height:1.5;color:var(--ink)}
+.plain-list li{margin:2px 0}
+
+/* the supervisor's summary: one line per supervisee, the hours at the right */
+.ss-row{padding-left:0;cursor:default}
+.ss-row:first-child{border-top:0}
+.ss-num{text-align:right;flex-shrink:0;font-size:14px}
+.ss-num small{display:block;color:var(--ink-2);font-size:12.5px}
+
+/* the settled requests to move a connection's start, under its panel */
+.start-hist{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.start-hist .fine{margin:4px 0 0}
+
 /* the note under Create account, for someone who already has one */
 .acct-note{margin-top:22px;padding:14px 16px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
 .acct-note b{display:block;font-size:15px;margin-bottom:6px}
@@ -997,6 +1011,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   </section>
   </div>
   <div class="lane c">
+  <section class="panel">
+    <div class="panel-head"><h2>Your records</h2></div>
+    <div class="list"><button class="list-row" id="svOpenSummary">Supervision summary<small>Supervisees and the weeks you signed</small></button></div>
+  </section>
   <section class="panel">
     <div class="panel-head"><h2>Account</h2></div>
     <div class="list">
@@ -1767,6 +1785,27 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <div class="panel-head"><h2>Connection</h2><span class="panel-num" id="coState"></span></div>
       <div class="facts" id="coFacts"></div>
     </section>
+    <section class="panel" id="coStartPanel" hidden>
+      <div class="panel-head"><h2>Start of the shared hours</h2></div>
+      <p class="fine" id="coStartText"></p>
+      <div class="confirm" id="coStartAsk" hidden>
+        <p id="coStartAskText"></p>
+        <p class="fine" id="coStartAskNote" hidden style="margin-top:6px"></p>
+        <div class="btns"><button type="button" class="btn-sm fill" id="coStartAgree">Agree</button><button type="button" class="btn-sm" id="coStartDecline">Decline</button></div>
+      </div>
+      <div class="confirm" id="coStartMine" hidden>
+        <p id="coStartMineText"></p>
+        <div class="btns"><button type="button" class="btn-sm" id="coStartWithdraw">Take the request back</button></div>
+      </div>
+      <button class="secondary" id="coStartOpen" hidden style="margin-top:10px">Move the start earlier</button>
+      <div id="coStartForm" hidden style="margin-top:10px">
+        <div class="inline-field"><label for="coStartDate">New start</label><input type="date" id="coStartDate"></div>
+        <label class="switch"><span>From the first entry<small class="sw-sub">Every hour on this card</small></span><input type="checkbox" id="coStartAll"><i class="sw-ctl"></i></label>
+        <div class="inline-field"><label for="coStartNote">Note</label><input type="text" id="coStartNote" maxlength="300" placeholder="Optional, for example: we began in September"></div>
+        <div class="btns" style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn-sm fill" id="coStartSend">Send</button><button type="button" class="btn-sm" id="coStartCancel">Cancel</button></div>
+      </div>
+      <div id="coStartHistory"></div>
+    </section>
     <section class="panel" id="coSitesPanel">
       <div class="list"><button class="list-row" id="coSites">Sites<small id="coSitesSub"></small></button></div>
       <p class="fine" style="margin-top:8px">The places where this supervisee works with you. Each hour they log under you carries the site.</p>
@@ -1788,6 +1827,48 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       </div>
     </section>
     <p class="fine" id="coStatus" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-export" hidden role="dialog" aria-modal="true" aria-labelledby="exTitle">
+  <div class="sheet-top wrap"><button class="link" id="exBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="exTitle">Download everything</h2><span></span></div>
+  <div class="sheet-body wrap">
+    <section class="panel">
+      <div class="panel-head"><h2>What you get</h2></div>
+      <p class="fine">One ZIP file, put together on this device from what is on file for your account:</p>
+      <ul class="plain-list" id="exList"></ul>
+      <label class="switch" id="exFilesRow" hidden><span>Include the files under Documents<small class="sw-sub" id="exFilesSub"></small></span><input type="checkbox" id="exFiles"><i class="sw-ctl"></i></label>
+    </section>
+    <button class="primary" id="exGo">Download everything (ZIP)</button>
+    <p class="fine" style="margin-top:8px">Spreadsheet files (CSV) open in Excel or Numbers. The file named account-data holds everything as it is stored, including entries you removed, for another program to read. Other people's records are not in it: a supervisor's copy has the weeks they signed, not their supervisees' sessions.</p>
+    <p class="fine" id="exStatus" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-svsum" hidden role="dialog" aria-modal="true" aria-labelledby="ssTitle">
+  <div class="sheet-top wrap"><button class="link" id="ssBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="ssTitle">Supervision summary</h2><span></span></div>
+  <div class="sheet-body wrap">
+    <section class="panel">
+      <div class="panel-head"><h2>Period</h2></div>
+      <div class="inline-field"><label for="ssFrom">From</label><input type="date" id="ssFrom"></div>
+      <div class="inline-field"><label for="ssTo">To</label><input type="date" id="ssTo"></div>
+      <p class="fine">Leave both empty for everything. A week counts when any of its days falls inside the period.</p>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Totals</h2><span class="panel-num" id="ssPeriod"></span></div>
+      <div class="facts" id="ssTotals"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Supervisees</h2><span class="panel-num" id="ssCount"></span></div>
+      <div id="ssPeople"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>For your records</h2></div>
+      <button class="primary" id="ssPdf">Download the summary (PDF)</button>
+      <button class="secondary" id="ssCsv" style="margin-top:8px">Download the signed weeks (CSV)</button>
+      <p class="fine" style="margin-top:8px">The summary lists each supervisee and every week you signed, as the week stands today. Weeks you signed by email, outside a connection, are not part of it.</p>
+    </section>
+    <p class="fine" id="ssStatus" role="status" aria-live="polite"></p>
   </div>
 </div>
 
@@ -2028,6 +2109,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <section class="panel">
       <div class="list"><button class="list-row" id="meEmails">Email addresses<small id="meEmailsSub"></small></button></div>
       <p class="fine" style="margin-top:8px">Add a school or work address, so a request sent there reaches this account.</p>
+    </section>
+    <section class="panel">
+      <div class="list"><button class="list-row" id="meExport">Download everything<small>A copy of your whole record</small></button></div>
+      <p class="fine" style="margin-top:8px">One file with everything on file for this account, to keep or to take elsewhere.</p>
     </section>
     <button class="danger" id="meSignOut">Sign out</button>
     <div class="confirm stop" id="meConfirm" hidden>
@@ -3551,7 +3636,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
 
   /* the supervisee's report; signoff is what prepareSignoff found for the period, or null when offline */
-  function buildPdf(period, signoff) {
+  function buildPdf(period, signoff, keep) {
     var jsPDF = window.jspdf.jsPDF; var doc = new jsPDF({ unit: 'pt', format: 'letter' });
     var TH = THEME_BY_ID[state.palette] || THEMES[0];
     var k = pdfKit(doc, TH.pdf, TH.tint), W = k.W, M = k.M, INK = k.INK, GRAY = k.GRAY, LINE = k.LINE;
@@ -3622,6 +3707,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     });
 
     k.foot('Praxis Plus · Clinical Hours Report' + (state.name ? ' · ' + state.name : ''));
+    /* the full export takes the report as a file of its own instead of a download */
+    if (keep) return doc;
     doc.save('Praxis-Plus-hours-report-' + safeName() + '-' + iso(todayDate()) + '.pdf');
   }
 
@@ -4510,7 +4597,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var box = $('connNotice');
     var waiting = conns.filter(function (c) { return c.role === 'supervisee' && c.status === 'requested' && !c.requestedByMe; });
     var asked = conns.filter(function (c) { return c.role === 'supervisor' && c.status === 'requested' && !c.requestedByMe; });
-    box.hidden = !waiting.length && !asked.length && !weekNoticesHtml(false) && !deletionNoticesHtml(false) && !changeNoticesHtml(false) && !siteNoticesHtml(false) && !reminderNoticesHtml(false) && !signoffNoticesHtml(false);
+    box.hidden = !waiting.length && !asked.length && !startNoticesHtml(false) && !weekNoticesHtml(false) && !deletionNoticesHtml(false) && !changeNoticesHtml(false) && !siteNoticesHtml(false) && !reminderNoticesHtml(false) && !signoffNoticesHtml(false);
     if (box.hidden) { box.innerHTML = ''; return; }
     var html = waiting.map(function (c) {
       var who = c.supervisor;
@@ -4520,6 +4607,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     /* someone wants this login as their supervisor; that lives on the supervising side */
     if (asked.length) html += '<div' + (html ? ' style="margin-top:10px"' : '') + '>' + (asked.length === 1 ? '<b>' + esc(personLabel(asked[0].supervisee)) + '</b> asked you to be their supervisor.' : '<b>' + asked.length + ' people</b> asked you to be their supervisor.') +
       '<div class="btns"><button type="button" class="btn-sm fill" data-go-sv="1">Open supervising</button></div></div>';
+    html += startNoticesHtml(!!html);
     html += weekNoticesHtml(!!html);
     html += deletionNoticesHtml(!!html);
     html += changeNoticesHtml(!!html);
@@ -4531,6 +4619,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   $('connNotice').addEventListener('click', function (ev) {
     var b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.goSv) { go('sv-home'); return; }
+    if (b.dataset.startConn) { openConnFromNotice(b.dataset.startConn); return; }
     if (b.dataset.respond) { var c = connById(b.dataset.respond); if (c) openAccept(c); return; }
     if (b.dataset.week) { var wc = connById(b.dataset.weekConn); if (wc) openWeek(wc, b.dataset.week); return; }
     if (b.dataset.dismissDel) { dismissDeletionNotice(b.dataset.dismissDel); return; }
@@ -4648,7 +4737,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         '<div class="rq-meta">Waiting for them to accept. The request expires ' + esc(fmtIso(c.expiresAt.slice(0, 10))) + '.</div>' +
         '<div class="btns"><button type="button" class="btn-sm" data-withdraw="' + c.id + '">Withdraw</button></div></div>';
     });
-    $('svRequests').innerHTML = reqs;
+    $('svRequests').innerHTML = reqs + startRequestsHtml();
     $('svCount').textContent = active.length ? plural(active.length, 'supervisee') : '';
     function row(c, muted) {
       var p = c.supervisee;
@@ -4788,7 +4877,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
      Ending sits on its own page, behind a question, so it is not next to the everyday buttons. */
   var co = { id: null, ask: false, busy: false };
   var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  function openConn(c) { co = { id: c.id, ask: false, busy: false }; $('coStatus').textContent = ''; renderConn(); openSheet('sheet-conn'); }
+  function openConn(c) { co = { id: c.id, ask: false, busy: false }; stc.form = false; stc.busy = false; $('coStatus').textContent = ''; renderConn(); openSheet('sheet-conn'); }
   function renderConn() {
     var c = connById(co.id); if (!c) return;
     var who = other(c), name = personLabel(who), sup = c.role === 'supervisor', live = c.status === 'active';
@@ -4806,6 +4895,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     rows.push(['Type', c.connectionType === 'group' ? 'Group' : 'Individual']);
     if (!sup && live) rows.push(['Reminders they set for you', remindersText(supervisorDays(c))]);
     $('coFacts').innerHTML = rows.map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
+    renderConnStart(c);
     $('coSitesPanel').hidden = !(sup && live);
     $('coSitesSub').textContent = (c.sites || []).length ? (c.sites || []).map(siteLabel).join(' · ') : 'No site set';
     renderConnReminders(c);
@@ -7798,6 +7888,347 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     this.disabled = true;
     withdrawChange(cv.req, function () { closeSheet('sheet-chgreview'); cv.req = null; });
   });
+  /* ---------- moving the start of a connection to an earlier date ----------
+     A connection shares the hours from its start date on. When the supervision began before the two
+     connected in the app, either of them asks on the Connection page for an earlier start; the other
+     agrees or declines there. The server carries an agreement out: the start moves and the earlier
+     hours on that supervisor card come under the connection. */
+  var stc = { form: false, busy: false };
+  function startPending(c) { return (c.startChanges || []).filter(function (s) { return s.status === 'pending'; })[0] || null; }
+  function startWord(iso) { return iso ? fmtIso(iso) : 'the first entry'; }
+  function dayBefore(day) { return iso(addDays(fromIso(day), -1)); }
+  /* requests to move a start that wait for this person's answer, on one side of the app */
+  function startsWaitingOn(role) {
+    return conns.filter(function (c) { var p = startPending(c); return c.status === 'active' && c.role === role && p && !p.requestedByMe; });
+  }
+  function startNoticesHtml(sep) {
+    return startsWaitingOn('supervisee').map(function (c, i) {
+      var p = startPending(c);
+      return '<div' + (sep || i ? ' style="margin-top:10px"' : '') + '><b>' + esc(personLabel(c.supervisor)) + '</b> asks to move the start of the hours you share back to ' + esc(startWord(p.toDate)) + '.' +
+        '<div class="btns"><button type="button" class="btn-sm fill" data-start-conn="' + c.id + '">Review</button></div></div>';
+    }).join('');
+  }
+  function startRequestsHtml() {
+    return startsWaitingOn('supervisor').map(function (c) {
+      var p = startPending(c);
+      return '<div class="req-card"><div class="rq-head"><span class="rq-name">' + esc(personLabel(c.supervisee)) + '</span><span class="pill">Earlier start</span></div>' +
+        '<div class="rq-meta">asks to move the start of the hours they share with you from ' + esc(fmtIso(p.fromDate)) + ' back to ' + esc(startWord(p.toDate)) + '.</div>' +
+        '<div class="btns"><button type="button" class="btn-sm fill" data-start-conn="' + c.id + '">Review</button></div></div>';
+    }).join('');
+  }
+  function openConnFromNotice(id) { var c = connById(id); if (c) openConn(c); }
+  $('svRequests').addEventListener('click', function (ev) { var b = ev.target.closest('[data-start-conn]'); if (b) openConnFromNotice(b.dataset.startConn); });
+
+  function startHistoryLine(s, name) {
+    var who = s.requestedByMe ? 'you' : name, other = s.requestedByMe ? name : 'you', when = s.decidedAt ? fmtDateLong(new Date(s.decidedAt)) : '';
+    if (s.status === 'accepted') return 'Moved from ' + fmtIso(s.fromDate) + ' back to ' + startWord(s.toDate) + ' on ' + when + ': asked by ' + who + ', agreed by ' + other + '.';
+    if (s.status === 'declined') return 'Not moved: ' + who + ' asked for ' + startWord(s.toDate) + ', and ' + other + ' declined on ' + when + '.';
+    return 'Not moved: ' + who + ' asked for ' + startWord(s.toDate) + ' and took the request back.';
+  }
+  function renderConnStart(c) {
+    var panel = $('coStartPanel');
+    panel.hidden = !accepted(c);
+    if (panel.hidden) return;
+    var sup = c.role === 'supervisor', live = c.status === 'active', name = personLabel(other(c)), p = live ? startPending(c) : null;
+    $('coStartText').textContent = c.startedOn
+      ? (sup ? 'The hours ' + name + ' logs under you are shared with you from ' + fmtIso(c.startedOn) + ' on.' : 'The hours you log under ' + name + ' are shared with them from ' + fmtIso(c.startedOn) + ' on.') +
+        (live && !p ? ' If the supervision began earlier, either of you can ask to move the start back. The other one agrees or declines.' : '')
+      : (sup ? 'Every hour ' + name + ' logged under you is shared with you, from the first entry.' : 'Every hour you logged under ' + name + ' is shared with them, from the first entry.');
+    var incoming = p && !p.requestedByMe, mine = p && p.requestedByMe;
+    $('coStartAsk').hidden = !incoming; $('coStartMine').hidden = !mine;
+    if (incoming) {
+      $('coStartAskText').innerHTML = '<b>' + esc(name) + '</b> asks to move the start from ' + esc(fmtIso(p.fromDate)) + ' back to ' + esc(startWord(p.toDate)) + '. ' +
+        (sup ? 'If you agree, the hours they logged under you from that date are shared with you, and those weeks can be submitted to you and signed.'
+          : 'If you agree, the hours you logged under them from that date are shared with them, and those weeks can be submitted and signed.') +
+        ' Hours in a week that is already signed stay as they are.';
+      $('coStartAskNote').hidden = !p.note; $('coStartAskNote').textContent = p.note ? 'Their note: ' + p.note : '';
+      $('coStartAgree').disabled = stc.busy; $('coStartDecline').disabled = stc.busy;
+    }
+    if (mine) {
+      $('coStartMineText').textContent = 'You asked on ' + fmtDateLong(new Date(p.requestedAt)) + ' to move the start from ' + fmtIso(p.fromDate) + ' back to ' + startWord(p.toDate) + '. Waiting for ' + name + ' to answer.';
+      $('coStartWithdraw').disabled = stc.busy;
+    }
+    var canAsk = live && !!c.startedOn && !p;
+    $('coStartOpen').hidden = !canAsk || stc.form;
+    $('coStartForm').hidden = !canAsk || !stc.form;
+    if (canAsk && stc.form) {
+      $('coStartDate').max = dayBefore(c.startedOn);
+      $('coStartDate').disabled = $('coStartAll').checked;
+      $('coStartSend').textContent = 'Send to ' + name;
+      $('coStartSend').disabled = stc.busy; $('coStartCancel').disabled = stc.busy;
+    }
+    var past = (c.startChanges || []).filter(function (s) { return s.status !== 'pending'; });
+    $('coStartHistory').innerHTML = past.length
+      ? '<div class="start-hist">' + past.map(function (s) { return '<p class="fine">' + esc(startHistoryLine(s, name)) + '</p>'; }).join('') + '</div>' : '';
+  }
+  function startCall(path, body, done) {
+    var id = co.id; if (stc.busy || !id) return;
+    stc.busy = true; $('coStatus').textContent = 'One moment…'; renderConn();
+    api('/v1/connections/' + id + path, { method: 'POST', body: body || {} }).then(function () { return afterConnChange(); }).then(function () {
+      stc.busy = false; stc.form = false; $('coStatus').textContent = ''; toast(done);
+      if (co.id === id) renderConn();
+      /* an agreement moves hours under the connection; the phone hears of them with a sync */
+      scheduleSync(200);
+    }, function (err) { stc.busy = false; $('coStatus').textContent = startMessage(err); toast(startMessage(err)); if (co.id === id) renderConn(); });
+  }
+  function startMessage(err) {
+    var c = err && err.code;
+    if (c === 'not_earlier') return 'Choose a date before the start as it stands.';
+    if (c === 'already_requested') return 'A request to move the start is already waiting for an answer.';
+    if (c === 'nothing_earlier') return 'This connection already shares the hours from the first entry.';
+    if (c === 'connection_changed') return 'The connection changed since this was asked. Ask again from here.';
+    if (c === 'request_closed') return 'This request was already answered or taken back.';
+    return apiMessage(err);
+  }
+  $('coStartOpen').addEventListener('click', function () { stc.form = true; $('coStartDate').value = ''; $('coStartAll').checked = false; $('coStartNote').value = ''; $('coStatus').textContent = ''; renderConn(); });
+  $('coStartCancel').addEventListener('click', function () { stc.form = false; $('coStatus').textContent = ''; renderConn(); });
+  $('coStartAll').addEventListener('change', function () { $('coStatus').textContent = ''; renderConn(); });
+  $('coStartDate').addEventListener('input', function () { $('coStatus').textContent = ''; });
+  $('coStartSend').addEventListener('click', function () {
+    var c = connById(co.id); if (!c) return;
+    var all = $('coStartAll').checked, day = $('coStartDate').value;
+    if (!all && !/^\d{4}-\d{2}-\d{2}$/.test(day)) { $('coStatus').textContent = 'Choose the new start date, or switch on From the first entry.'; return; }
+    if (!all && day >= c.startedOn) { $('coStatus').textContent = 'Choose a date before ' + fmtIso(c.startedOn) + '.'; return; }
+    startCall('/start-change', { toDate: all ? null : day, note: $('coStartNote').value.trim().slice(0, 300) }, 'Sent to ' + personLabel(other(c)));
+  });
+  $('coStartAgree').addEventListener('click', function () { var c = connById(co.id), p = c && startPending(c); if (p) startCall('/start-change/' + p.id + '/accept', null, 'Start moved to ' + startWord(p.toDate)); });
+  $('coStartDecline').addEventListener('click', function () { var c = connById(co.id), p = c && startPending(c); if (p) startCall('/start-change/' + p.id + '/decline', null, 'Declined'); });
+  $('coStartWithdraw').addEventListener('click', function () { var c = connById(co.id), p = c && startPending(c); if (p) startCall('/start-change/' + p.id + '/withdraw', null, 'Request taken back'); });
+
+  /* ---------- the supervisor's own summary ----------
+     For the supervisor's records: everyone they supervise or supervised through a connection, and the
+     weeks they signed, as those weeks stand today. Read from the server each time; nothing of it is kept
+     on the phone. Weeks signed by email are not part of it. */
+  var ssm = { data: null, busy: false, seq: 0 };
+  function openSvSummary() {
+    ssm = { data: null, busy: false, seq: 0 };
+    $('ssFrom').value = ''; $('ssTo').value = ''; $('ssStatus').textContent = '';
+    renderSvSummary(); openSheet('sheet-svsum'); loadSvSummary();
+  }
+  function loadSvSummary() {
+    var from = $('ssFrom').value, to = $('ssTo').value, n = ++ssm.seq;
+    if (from && to && from > to) { ssm.data = null; ssm.busy = false; $('ssStatus').textContent = 'The period ends before it starts.'; renderSvSummary(); return; }
+    var q = []; if (from) q.push('from=' + from); if (to) q.push('to=' + to);
+    ssm.busy = true; $('ssStatus').textContent = 'One moment…'; renderSvSummary();
+    api('/v1/supervising/summary' + (q.length ? '?' + q.join('&') : '')).then(function (r) {
+      if (n !== ssm.seq) return;
+      ssm.busy = false; ssm.data = r.summary; $('ssStatus').textContent = ''; renderSvSummary();
+    }, function (err) { if (n !== ssm.seq) return; ssm.busy = false; ssm.data = null; $('ssStatus').textContent = apiMessage(err); renderSvSummary(); });
+  }
+  function summaryPeriodWords(p) {
+    if (p.from && p.to) return fmtIso(p.from) + ' to ' + fmtIso(p.to);
+    if (p.from) return 'From ' + fmtIso(p.from);
+    if (p.to) return 'Up to ' + fmtIso(p.to);
+    return 'All dates';
+  }
+  function summaryConnWords(s) {
+    var from = s.startedOn ? fmtIso(s.startedOn) : 'the first entry';
+    return s.status === 'ended' ? 'From ' + from + ' to ' + (s.endedOn ? fmtIso(s.endedOn) : 'its end') : 'From ' + from + ', current';
+  }
+  function renderSvSummary() {
+    var d = ssm.data;
+    $('ssPdf').disabled = !d || ssm.busy; $('ssCsv').disabled = !d || ssm.busy || !d.weeks.length;
+    $('ssPeriod').textContent = d ? summaryPeriodWords(d.period) : '';
+    if (!d) { $('ssTotals').innerHTML = ''; $('ssPeople').innerHTML = ''; $('ssCount').textContent = ''; return; }
+    var t = d.totals;
+    $('ssTotals').innerHTML = [['Supervisees', String(t.supervisees)], ['Weeks signed', String(t.weeksSigned)], ['Hours signed', hrs(t.minutesSigned) + ' h'], ['Weeks waiting for your signature', String(t.weeksWaiting)]]
+      .map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
+    $('ssCount').textContent = t.supervisees ? String(t.supervisees) : '';
+    $('ssPeople').innerHTML = d.supervisees.length ? d.supervisees.map(function (s) {
+      return '<div class="row ss-row"><div class="row-main"><div class="row-title">' + esc(s.name) + '</div><div class="row-sub">' + esc(summaryConnWords(s)) +
+        (s.weeksWaiting ? ' · ' + esc(plural(s.weeksWaiting, 'week')) + ' waiting' : '') + '</div></div>' +
+        '<div class="ss-num"><b>' + esc(hrs(s.minutesSigned)) + ' h</b><small>' + esc(plural(s.weeksSigned, 'week')) + ' signed</small></div></div>';
+    }).join('') : '<div class="empty">No one is connected with you yet.</div>';
+  }
+  function summarySupervisorLine(d) { return (d.supervisor.name || d.supervisor.email) + (d.supervisor.credentials ? ', ' + d.supervisor.credentials : ''); }
+  /* the weeks in the order they are filed: by supervisee, then oldest first */
+  function summaryWeeksFiled(d) {
+    var order = {}, names = {};
+    d.supervisees.forEach(function (s, i) { order[s.connectionId] = i; names[s.connectionId] = s; });
+    return d.weeks.slice().sort(function (a, b) { return (order[a.connectionId] - order[b.connectionId]) || (a.weekStart < b.weekStart ? -1 : a.weekStart > b.weekStart ? 1 : 0); })
+      .map(function (w) { return { w: w, s: names[w.connectionId] || { name: 'A supervisee', email: '' } }; });
+  }
+  function buildSvSummary(d) {
+    var jsPDF = window.jspdf.jsPDF, doc = new jsPDF({ unit: 'pt', format: 'letter' });
+    var TH = THEME_BY_ID[state.palette] || THEMES[0], k = pdfKit(doc, TH.pdf, TH.tint), t = d.totals;
+    k.head('Supervision Summary');
+    k.meta([['Supervisor', summarySupervisorLine(d)], ['License number', d.supervisor.licenseNumber || 'Not entered'], ['Period', summaryPeriodWords(d.period)]]);
+    k.section('Totals');
+    k.table([{ label: 'Supervisees', w: 126, align: 'right' }, { label: 'Weeks signed', w: 126, align: 'right' }, { label: 'Hours signed', w: 126, align: 'right' }, { label: 'Weeks waiting', w: 126, align: 'right' }],
+      [[String(t.supervisees), String(t.weeksSigned), hrs(t.minutesSigned), String(t.weeksWaiting)]]);
+    k.section('Supervisees (' + d.supervisees.length + ')');
+    if (d.supervisees.length) {
+      k.table([{ label: 'Name', w: 132 }, { label: 'Connection', w: 168 }, { label: 'Standing', w: 60 }, { label: 'Weeks', w: 40, align: 'right' }, { label: 'Hours', w: 44, align: 'right' }, { label: 'Last signed', w: 60 }],
+        d.supervisees.map(function (s) {
+          return [s.name, summaryConnWords(s), s.standing === 'secondary' ? 'Secondary' : 'Primary', String(s.weeksSigned), hrs(s.minutesSigned), s.lastSignedAt ? iso(new Date(s.lastSignedAt)) : ''];
+        }));
+    } else { k.font('normal', 9.5, k.GRAY); k.text('No one is connected with this account.', k.M, k.y); k.y += 14; }
+    k.section('Weeks signed (' + d.weeks.length + ')');
+    if (d.weeks.length) {
+      k.table([{ label: 'Supervisee', w: 150 }, { label: 'Week', w: 150 }, { label: 'Sessions', w: 52, align: 'right' }, { label: 'Hours', w: 46, align: 'right' }, { label: 'Signed on', w: 62 }, { label: 'Note', w: 44 }],
+        summaryWeeksFiled(d).map(function (x) {
+          return [x.s.name, x.w.weekStart + ' to ' + x.w.weekEnd, String(x.w.entryCount), hrs(x.w.totalMinutes), iso(new Date(x.w.signedAt)), x.w.corrected ? 'Corrected' : ''];
+        }));
+    } else { k.font('normal', 9.5, k.GRAY); k.text('No week was signed in this period.', k.M, k.y); k.y += 14; }
+    k.ensure(48); k.y += 4; k.font('normal', 8.5, k.GRAY);
+    var note = doc.splitTextToSize('This summary lists the people connected with this supervisor in Praxis Plus and the weeks the supervisor signed there, as each week stands on the day the summary was prepared. Corrected marks a week in which a change or a deletion was approved after it was signed; its hours are the hours as corrected. Weeks signed by email, outside a connection, are not listed.', k.W - 2 * k.M);
+    k.text(note, k.M, k.y); k.y += note.length * 11 + 6;
+    k.foot('Praxis Plus · Supervision Summary · ' + summarySupervisorLine(d));
+    return doc;
+  }
+  function csvField(v) { var s = v == null ? '' : String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function svSummaryCsv(d) {
+    var rows = [['Supervisee', 'Email', 'Week start', 'Week end', 'Sessions', 'Minutes', 'Hours', 'Signed on', 'Corrected after signing']];
+    summaryWeeksFiled(d).forEach(function (x) {
+      rows.push([x.s.name, x.s.email || '', x.w.weekStart, x.w.weekEnd, x.w.entryCount, x.w.totalMinutes, hrs(x.w.totalMinutes), iso(new Date(x.w.signedAt)), x.w.corrected ? 'yes' : 'no']);
+    });
+    return rows.map(function (r) { return r.map(csvField).join(','); }).join('\r\n') + '\r\n';
+  }
+  $('svOpenSummary').addEventListener('click', openSvSummary);
+  $('ssBack').addEventListener('click', function () { ssm.seq++; closeSheet('sheet-svsum'); });
+  $('ssFrom').addEventListener('change', loadSvSummary);
+  $('ssTo').addEventListener('change', loadSvSummary);
+  $('ssPdf').addEventListener('click', function () {
+    var d = ssm.data; if (!d || ssm.busy) return;
+    if (!window.jspdf || !window.jspdf.jsPDF) { $('ssStatus').textContent = 'The PDF tool did not load. Check the connection and open the app again.'; return; }
+    try { buildSvSummary(d).save('Praxis-Plus-supervision-summary-' + iso(todayDate()) + '.pdf'); $('ssStatus').textContent = 'PDF created. It opens or saves through your download or share sheet.'; }
+    catch (err) { $('ssStatus').textContent = 'The PDF could not be created. Try again.'; }
+  });
+  $('ssCsv').addEventListener('click', function () {
+    var d = ssm.data; if (!d || ssm.busy || !d.weeks.length) return;
+    if (downloadBlob(new Blob([svSummaryCsv(d)], { type: 'text/csv' }), 'praxis-plus-signed-weeks-' + iso(todayDate()) + '.csv')) $('ssStatus').textContent = 'File created. It opens or saves through your download or share sheet.';
+  });
+
+  /* ---------- download everything ----------
+     A copy of the whole account, put together on this device as one ZIP file: the hours report, spreadsheet
+     files a person can open, and account-data.json, which is everything as the server stores it. The server
+     hands over only what belongs to the account (GET /v1/account/export). */
+  var exp = { busy: false, docs: null };
+  var EXPORT_FILES_MOST = 200 * 1024 * 1024;
+  function exportParts() {
+    var p = accountProfiles(), parts = [];
+    if (p.supervisee) { parts.push('Your hours report as a PDF, for all dates'); parts.push('Every entry in your logbook, and your weekly sign-offs, as spreadsheet files'); }
+    if (p.ce) parts.push('Your continuing education courses as a spreadsheet file');
+    if (p.supervisor) parts.push('The weeks you signed as a supervisor, as a spreadsheet file');
+    parts.push('The list of your documents as a spreadsheet file');
+    parts.push('account-data: everything on file for your account, as it is stored');
+    return parts;
+  }
+  function openExport() {
+    exp = { busy: false, docs: null };
+    $('exStatus').textContent = ''; $('exFiles').checked = false; $('exFilesRow').hidden = true;
+    $('exList').innerHTML = exportParts().map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
+    $('exGo').disabled = false;
+    openSheet('sheet-export');
+    /* the files under Documents are offered when there are some */
+    api('/v1/documents').then(function (r) {
+      var stored = (r.documents || []).filter(function (d) { return d.status === 'stored'; });
+      if ($('sheet-export').hidden || !stored.length) return;
+      var total = stored.reduce(function (s, d) { return s + (d.bytes || 0); }, 0);
+      exp.docs = { list: stored, bytes: total };
+      $('exFilesRow').hidden = false;
+      $('exFilesSub').textContent = plural(stored.length, 'file') + ', ' + fileSize(total) + (total > EXPORT_FILES_MOST ? ': too large for one download' : '');
+      $('exFiles').disabled = total > EXPORT_FILES_MOST;
+    }, function () { /* the export goes without the files */ });
+  }
+  function exportCsv(rows) { return rows.map(function (r) { return r.map(csvField).join(','); }).join('\r\n') + '\r\n'; }
+  function textBytes(s) { return new TextEncoder().encode(s); }
+  function byId(list) { var m = {}; (list || []).forEach(function (r) { m[r.id] = r; }); return m; }
+  function exportDay(ts) { return ts ? String(ts).slice(0, 10) : ''; }
+  var MODALITY_WORDS = { in_person: 'In person', telehealth: 'Telehealth', phone: 'Phone' };
+  /* the spreadsheet files, from the tables the server handed over */
+  function exportSheets(x) {
+    var t = x.tables, files = [];
+    var cats = byId(t.hour_categories), subs = byId(t.hour_subcategories), sites = byId(t.sites), cards = byId(t.supervisor_records), conns = byId(t.supervision_connections);
+    var live = function (r) { return !r.deleted_at; };
+    var entries = (t.hour_entries || []).filter(live).sort(function (a, b) { return a.entry_date < b.entry_date ? -1 : a.entry_date > b.entry_date ? 1 : 0; });
+    if (entries.length || (t.supervisee_profiles || []).length) {
+      files.push({ name: 'entries.csv', bytes: textBytes(exportCsv([['Date', 'Type', 'Subcategory', 'Minutes', 'Hours', 'Format', 'Site', 'Supervisor', 'Client code', 'Note', 'Shared with a connected supervisor']].concat(entries.map(function (e) {
+        var c = cats[e.category_id], s = subs[e.subcategory_id], site = sites[e.site_id], card = cards[e.supervisor_record_id];
+        return [e.entry_date, c ? c.name : '', s ? s.name : '', e.minutes, hrs(e.minutes), MODALITY_WORDS[e.modality] || '', site ? site.name : '', card ? card.name : '', e.client_code || '', e.note || '', e.connection_id ? 'yes' : 'no'];
+      })))) });
+      var weeks = [], current = byId(t.weekly_log_submissions);
+      (t.weekly_logs || []).filter(live).forEach(function (l) {
+        var s = current[l.current_submission_id] || {}, c = conns[l.connection_id] || {};
+        weeks.push([l.week_start, l.week_end, c.supervisor_name || c.supervisor_email || '', 'Connection', l.status, s.entry_count == null ? '' : s.entry_count, s.total_minutes == null ? '' : hrs(s.total_minutes),
+          exportDay(s.signed_at), s.signed_name || '', s.signed_credential || '', s.signed_license || '']);
+      });
+      var asked = byId(t.outside_signoffs);
+      (t.outside_signoff_weeks || []).filter(live).forEach(function (w) {
+        var r = asked[w.signoff_id] || {};
+        weeks.push([w.week_start, w.week_end, r.signed_name || r.signer_name || r.signer_email || '', 'By email', w.decision === 'approved' ? 'signed' : w.decision, w.entry_count, hrs(w.total_minutes),
+          w.decision === 'approved' ? exportDay(r.answered_at) : '', r.signed_name || '', r.signed_credential || '', r.license_number || '']);
+      });
+      weeks.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+      files.push({ name: 'weekly-sign-offs.csv', bytes: textBytes(exportCsv([['Week start', 'Week end', 'Supervisor', 'How', 'Status', 'Sessions', 'Hours', 'Signed on', 'Signed name', 'Credentials', 'License number (not verified)']].concat(weeks))) });
+    }
+    var courses = (t.ce_entries || []).filter(live);
+    if (courses.length || (t.ce_profiles || []).length) {
+      var docs = byId(t.documents);
+      files.push({ name: 'continuing-education.csv', bytes: textBytes(exportCsv([['Completed', 'Title', 'Topic', 'Hours', 'Certificate']].concat(courses.sort(function (a, b) { return a.completed_on < b.completed_on ? -1 : 1; }).map(function (c) {
+        var d = docs[c.document_id]; return [c.completed_on, c.title, c.topic || '', c.hours, d && d.status === 'stored' ? d.file_name : ''];
+      })))) });
+    }
+    if (x.supervising) files.push({ name: 'supervising-signed-weeks.csv', bytes: textBytes(svSummaryCsv(x.supervising)) });
+    files.push({ name: 'documents.csv', bytes: textBytes(exportCsv([['Name', 'Kind', 'File', 'Size in bytes', 'Valid from', 'Valid until', 'Added', 'Status']].concat((t.documents || []).map(function (d) {
+      return [d.title, d.kind, d.file_name, d.bytes, d.valid_from || '', d.valid_until || '', exportDay(d.created_at), d.status];
+    })))) });
+    return files;
+  }
+  function exportReadMe(x, files) {
+    var lines = ['Praxis Plus: a copy of your account', '', 'Account: ' + (x.account.displayName ? x.account.displayName + ', ' : '') + x.account.email, 'Prepared: ' + fmtDateLong(todayDate()), '',
+      'This file was put together on your own device from what is on file for your account.', '', 'In this file:'];
+    files.forEach(function (f) { lines.push('  ' + f.name); });
+    lines.push('', 'The files ending in .csv are spreadsheet files; they open in Excel, Numbers or Google Sheets.',
+      'account-data.json holds everything as it is stored, table by table, including entries and documents you removed (their deleted_at says when). It is meant for another program to read.',
+      'Records that belong to other people are not here. A supervisor\'s copy has the weeks they signed, not the sessions of the people they supervise.');
+    return lines.join('\r\n') + '\r\n';
+  }
+  function exportFileName(used, name) {
+    var base = String(name || 'file').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || 'file', n = base, i = 2, dot = base.lastIndexOf('.');
+    while (used[n.toLowerCase()]) { n = dot > 0 ? base.slice(0, dot) + ' (' + i + ')' + base.slice(dot) : base + ' (' + i + ')'; i++; }
+    used[n.toLowerCase()] = true; return n;
+  }
+  function runExport() {
+    if (exp.busy) return;
+    var live = function () { return !$('sheet-export').hidden; };
+    var withFiles = !!(exp.docs && $('exFiles').checked && !$('exFiles').disabled);
+    exp.busy = true; $('exGo').disabled = true; $('exStatus').textContent = 'Reading your account…';
+    var done = function (text) { exp.busy = false; $('exGo').disabled = false; if (live()) $('exStatus').textContent = text; };
+    api('/v1/account/export').then(function (r) {
+      var x = r.export, files = [];
+      /* the hours report for all dates, when the account has a logbook and the PDF tool is there */
+      var report = accountProfiles().supervisee && window.jspdf && window.jspdf.jsPDF
+        ? prepareSignoff({ from: null, to: null, label: 'All dates', all: true, supId: null }).then(function (so) {
+            try { files.push({ name: 'Hours-report.pdf', bytes: new Uint8Array(buildPdf({ from: null, to: null, label: 'All dates', all: true, supId: null }, so, true).output('arraybuffer')) }); } catch (err) { /* the rest still goes */ }
+          })
+        : Promise.resolve();
+      return report.then(function () {
+        exportSheets(x).forEach(function (f) { files.push(f); });
+        files.push({ name: 'account-data.json', bytes: textBytes(JSON.stringify(x, null, 1)) });
+        if (!withFiles) return files;
+        var used = {}, list = exp.docs.list;
+        var next = function (j) {
+          if (!live()) return null;
+          if (j >= list.length) return files;
+          $('exStatus').textContent = 'Fetching your documents: ' + (j + 1) + ' of ' + list.length + '…';
+          return fetchDocumentBytes(list[j].id).then(function (bytes) { files.push({ name: 'Documents/' + exportFileName(used, list[j].fileName), bytes: bytes }); return next(j + 1); });
+        };
+        return next(0);
+      }).then(function (all) {
+        if (!all || !live()) { exp.busy = false; $('exGo').disabled = false; return; }
+        all.unshift({ name: 'READ-ME.txt', bytes: textBytes(exportReadMe(x, all)) });
+        var ok = downloadBlob(zipBlob(all), 'Praxis-Plus-account-' + iso(todayDate()) + '.zip');
+        done(ok ? 'File created with ' + plural(all.length, 'file') + ' in it. It saves through your download or share sheet.' : 'The file could not be saved on this device. Try again.');
+      });
+    }).then(null, function (err) {
+      done(err && err.status ? apiMessage(err) : 'Something could not be fetched, so no file was made. Check the connection and try again.');
+    });
+  }
+  $('meExport').addEventListener('click', openExport);
+  $('exBack').addEventListener('click', function () { closeSheet('sheet-export'); });
+  $('exGo').addEventListener('click', runExport);
+
   /* ---------- boot ---------- */
   applyPalette();
   renderAll();
