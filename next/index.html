@@ -574,6 +574,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .dr-row .row-main{flex:1;min-width:0}
 .dr-row .row-sub{white-space:normal;line-height:1.4}
 .dr-reason{font-style:italic;color:var(--ink-2)}
+.chg-row{padding:10px 0;border-top:1px solid var(--line)}
+.chg-row .k{font-size:12.5px;color:var(--ink-2)}
+.chg-row .v{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-top:2px;font-size:15px}
+.chg-row .was{color:var(--ink-2);text-decoration:line-through}
+.chg-row .to{color:var(--ink-2)}
+.chg-row .now{font-weight:600}
 .hi-when{font-size:12.5px;color:var(--ink-2)}
 .hi-change{padding-left:12px}
 .hi-change s{color:var(--ink-2)}
@@ -1090,6 +1096,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   <div class="sheet-body wrap">
     <p class="notice" id="logLocked" hidden style="margin-bottom:0"></p>
     <p class="notice" id="logPendingDel" hidden style="margin-bottom:0"></p>
+    <p class="notice" id="logPendingChg" hidden style="margin-bottom:0"></p>
     <div class="seg lg log-mode" id="logMode" role="group" aria-label="What to log">
       <button type="button" data-mode="one" aria-pressed="true">One session</button>
       <button type="button" data-mode="day" aria-pressed="false">A day</button>
@@ -1147,6 +1154,17 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         <textarea id="noteInput" placeholder="Note" maxlength="300"></textarea>
       </div>
     </fieldset>
+    <!-- the week is locked under a supervisor: what is in the form is sent to them to approve instead of saved -->
+    <div id="logChangeBox" hidden>
+      <p class="notice" id="logChangeLead"></p>
+      <fieldset class="f"><legend>Why this is needed</legend>
+        <div class="group fields stack-fields">
+          <textarea id="logChangeReason" placeholder="What was wrong, or why the session was missed. Your supervisor sees this." maxlength="500"></textarea>
+        </div>
+      </fieldset>
+      <button class="primary" id="logChangeSend">Send for approval</button>
+      <p class="fine" id="logChangeStatus" role="status" aria-live="polite"></p>
+    </div>
     <button class="primary" id="logSave">Save entry</button>
     <button class="danger" id="logDelete" hidden>Delete entry</button>
     <button class="danger" id="logRequestDelete" hidden>Request deletion</button>
@@ -1450,6 +1468,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <div class="panel-head"><h2>Weekly logs</h2><button type="button" class="link-btn" id="svDetAllWeeks" style="min-height:32px">All weeks</button></div>
       <div id="svDetWeeks"></div>
     </section>
+    <section class="panel" id="svDetChgPanel" hidden>
+      <div class="panel-head"><h2>Change requests</h2></div>
+      <div id="svDetChanges"></div>
+    </section>
     <section class="panel" id="svDetDelPanel" hidden>
       <div class="panel-head"><h2>Deletion requests</h2></div>
       <div id="svDetDeletions"></div>
@@ -1535,6 +1557,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <div class="panel-head"><h2>Entries</h2><span class="panel-num" id="wdTotal"></span></div>
       <div id="wdEntries"></div>
     </section>
+    <section class="panel" id="wdChgPanel" hidden>
+      <div class="panel-head"><h2>Change requests</h2></div>
+      <div id="wdChanges"></div>
+    </section>
     <section class="panel" id="wdActions" hidden>
       <div id="wdSubmitBox" hidden>
         <p class="fine" id="wdSubmitText"></p>
@@ -1618,6 +1644,26 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <p class="fine" style="margin-top:10px">Approving deletes the entry. It stays in the history, marked deleted, with your name and the date. Nothing else in the logbook changes.</p>
     </section>
     <p class="fine" id="rvNoteOut" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<!-- CHANGE REQUEST: the supervisor decides it; the supervisee reads what they asked and can take it back -->
+<div class="sheet" id="sheet-chgreview" hidden role="dialog" aria-modal="true" aria-labelledby="cvTitle">
+  <div class="sheet-top wrap"><button class="link" id="cvBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="cvTitle">Change request</h2><span></span></div>
+  <div class="sheet-body wrap">
+    <section class="panel" id="cvBody"></section>
+    <section class="panel" id="cvActions">
+      <button class="primary" id="cvApprove">Approve the change</button>
+      <div class="stack-fields" style="margin-top:16px">
+        <textarea id="cvNote" placeholder="Why not? The supervisee sees this note." maxlength="500"></textarea>
+        <button class="secondary" id="cvDecline">Decline</button>
+      </div>
+      <p class="fine" id="cvFine" style="margin-top:10px"></p>
+    </section>
+    <section class="panel" id="cvMine" hidden>
+      <button class="secondary" id="cvWithdraw">Withdraw the request</button>
+    </section>
+    <p class="fine" id="cvNoteOut" role="status" aria-live="polite"></p>
   </div>
 </div>
 
@@ -1728,7 +1774,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <div class="panel-head"><h2>Emails to you</h2></div>
       <label class="switch"><span>Connections<small class="sw-sub">Requests to connect and their answers</small></span><input type="checkbox" id="ntConnections" data-email="connections"><i class="sw-ctl"></i></label>
       <label class="switch"><span>Weekly logs<small class="sw-sub">Submitted, returned, signed and reopened</small></span><input type="checkbox" id="ntWeeks" data-email="weeks"><i class="sw-ctl"></i></label>
-      <label class="switch"><span>Deletion requests<small class="sw-sub">Asked, approved and declined</small></span><input type="checkbox" id="ntDeletions" data-email="deletions"><i class="sw-ctl"></i></label>
+      <label class="switch"><span>Deletion and change requests<small class="sw-sub">Asked, approved and declined</small></span><input type="checkbox" id="ntDeletions" data-email="deletions"><i class="sw-ctl"></i></label>
       <label class="switch"><span>Reminders<small class="sw-sub">A week with hours in it that was not submitted</small></span><input type="checkbox" id="ntReminders" data-email="reminders"><i class="sw-ctl"></i></label>
       <p class="fine" id="ntEmailNote" style="margin-top:8px"></p>
       <p class="fine" style="margin-top:6px">Reminders before a document's valid-until date are set under Settings, Documents.</p>
@@ -2304,7 +2350,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (e.site && site(e.site)) sub += '<span>' + esc(siteDisplayName(site(e.site))) + '</span>';
     if (e.client) sub += '<span>Client ' + esc(e.client) + '</span>';
     if (e.note) sub += '<span>' + esc(e.note) + '</span>';
-    var pend = pendingDeletionFor(e.id) ? '<span class="pill warn">Deletion requested</span>' : '';
+    var pend = pendingDeletionFor(e.id) ? '<span class="pill warn">Deletion requested</span>' : pendingChangeFor(e.id) ? '<span class="pill warn">Change requested</span>' : '';
     return '<button class="row' + (e.id === flashId ? ' flash' : '') + (plain ? ' plain' : '') + '" data-id="' + e.id + '" aria-label="Edit entry">' +
            '<div class="row-main"><div class="row-title">' + esc(c ? c.name : e.cat) + pend + '</div>' + (sub ? '<div class="row-sub">' + sub + '</div>' : '') + '</div>' +
            '<div class="row-h">' + hrs(e.minutes) + '<small>h</small></div>' + CHEV_R + '</button>';
@@ -2596,6 +2642,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     /* a new entry can be one session, a day or a week; an existing entry is edited on its own */
     multi = null; $('logMode').hidden = !!entry; showLogMode('one');
     $('clientInput').value = form.client; $('noteInput').value = form.note; $('dateInput').value = form.date; $('otherName').value = ''; $('supNewName').value = ''; $('supNewCred').value = '';
+    $('logChangeReason').value = ''; $('logChangeStatus').textContent = ''; $('logChangeSend').disabled = false;
     renderForm(); openSheet('sheet-log');
   }
   function renderForm() {
@@ -2626,21 +2673,38 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('moreDates').innerHTML = form.extraDates.map(function (d, i) { return '<div><input type="date" data-extra="' + i + '" value="' + esc(d) + '" aria-label="Additional date"><button type="button" data-remove="' + i + '" aria-label="Remove this date">&times;</button></div>'; }).join('');
     var n = 1 + form.extraDates.filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }).length;
     $('logSave').textContent = form.id ? 'Save changes' : (n > 1 ? 'Save ' + n + ' entries' : 'Save entry');
-    /* a week that is with the supervisor for sign-off cannot be changed from here */
+    /* a week that is with the supervisor, or signed, is not changed from here: what the form holds is sent to them to approve */
     var lock = formLock();
     $('logLocked').hidden = !lock; if (lock) $('logLocked').innerHTML = lock;
     $('logSave').disabled = !!lock; $('logDelete').disabled = !!lock;
     /* once a supervisor covers the entry, deleting it is a request to them, not a tap */
     var original = form.id ? state.entries.filter(function (x) { return x.id === form.id; })[0] : null;
     var pending = original ? pendingDeletionFor(original.id) : null;
-    var covering = original && !pending ? coveringConnForEntry(original) : null;
+    var waiting = original && !pending ? pendingChangeFor(original.id) : null;
+    var covering = original && !pending && !waiting ? coveringConnForEntry(original) : null;
     $('logPendingDel').hidden = !pending;
     if (pending) {
       $('logPendingDel').innerHTML = '<b>You asked ' + esc(personLabel(pending.supervisor)) + ' to approve deleting this entry</b> on ' + esc(fmtIso(pending.requestedAt.slice(0, 10))) + '. It cannot be changed until they answer.' +
         '<div class="btns"><button type="button" class="btn-sm" id="logWithdrawDel">Withdraw the request</button></div>';
       $('logSave').disabled = true;
     }
-    $('logDelete').hidden = !original || !!pending || !!covering;
+    $('logPendingChg').hidden = !waiting;
+    if (waiting) {
+      $('logPendingChg').innerHTML = '<b>You asked ' + esc(personLabel(waiting.supervisor)) + ' to approve a change to this entry</b> on ' + esc(fmtIso(waiting.requestedAt.slice(0, 10))) + ' (' + esc(changeFieldList(waiting)) + '). It stays as it is until they answer.' +
+        '<div class="btns"><button type="button" class="btn-sm" data-chg-view="' + waiting.id + '">View the request</button><button type="button" class="btn-sm" id="logWithdrawChg">Withdraw the request</button></div>';
+      $('logLocked').hidden = true; $('logSave').disabled = true;
+    }
+    var ask = pending || waiting ? null : formChange();
+    $('logChangeBox').hidden = !ask; $('logSave').hidden = !!ask || !!waiting;
+    if (ask) {
+      $('logChangeSend').textContent = 'Send to ' + ask.lock.who + ' to approve';
+      /* said again beside the button: the notice at the top is out of sight by the time the form is filled in */
+      $('logChangeLead').innerHTML = (ask.kind === 'edit' ? 'This week ' : 'The week of ' + esc(ask.lock.label) + ' ') + lockWords(ask.lock).state + ' and is locked, so ' +
+        (ask.kind === 'edit' ? 'this change goes to them to approve. The entry stays as it is until they do.' : 'this session goes to them to approve. It is not in your logbook until they do.');
+    }
+    /* a change stays with the supervisor whose week it is */
+    $('supSelect').disabled = !!waiting || (!!ask && ask.kind === 'edit');
+    $('logDelete').hidden = !original || !!pending || !!waiting || !!covering;
     $('logRequestDelete').hidden = !original || !!pending || !covering;
     $('logRequestDelete').disabled = false;
   }
@@ -2670,7 +2734,11 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var at = original ? weekLockFor(original.sup, original.date) : null;
     if (at) return '<b>This week ' + lockWords(at).state + '</b> and is locked. ' + lockWords(at).entry;
     var dates = [form.date].concat(form.extraDates).filter(function (d) { return ISO_DATE_RE.test(d); });
-    for (var i = 0; i < dates.length; i++) { var l = weekLockFor(form.sup, dates[i]); if (l) return '<b>The week of ' + esc(l.label) + ' ' + lockWords(l).state + '</b> and is locked. Choose another date' + lockWords(l).date; }
+    for (var i = 0; i < dates.length; i++) {
+      var l = weekLockFor(form.sup, dates[i]); if (!l) continue;
+      /* one new session can be sent to a connected supervisor to add; several dates at once, or an entry moved from another week, cannot */
+      return '<b>The week of ' + esc(l.label) + ' ' + lockWords(l).state + '</b> and is locked. ' + (!original && dates.length === 1 && lockWords(l).add ? lockWords(l).add : 'Choose another date' + lockWords(l).date);
+    }
     return '';
   }
   function setMinutes(m) { m = Math.round(m); if (!isFinite(m)) m = form.minutes; form.minutes = Math.min(600, Math.max(1, m)); renderForm(); }
@@ -2745,6 +2813,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var pending = original ? pendingDeletionFor(original.id) : null;
     if (pending) withdrawDeletion(pending);
   });
+  $('logPendingChg').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-chg-view]'); if (!b) return;
+    var r = changeById(b.dataset.chgView); if (r) openChangeReview(r);
+  });
   $('logHistory').addEventListener('click', function () { if (form && form.id) openHistory(entryUuid(form.id)); });
   $('btnLog').addEventListener('click', function () { openLog(null); });
 
@@ -2762,7 +2834,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     Array.prototype.forEach.call($('logMode').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === mode)); });
     $('logOne').hidden = !one; $('logMulti').hidden = one;
     if (one) return;
-    $('logLocked').hidden = true; $('logPendingDel').hidden = true;
+    $('logLocked').hidden = true; $('logPendingDel').hidden = true; $('logPendingChg').hidden = true;
     if (!multi) {
       multi = { mode: mode, date: form.date, sup: supervisor(form.sup) ? form.sup : ((currentSupervisor() || {}).id || ''), site: '', sitePicked: false,
         rows: [blankRow(), blankRow(), blankRow()], weekOf: iso(todayDate()), days: {}, open: {} };
@@ -4012,7 +4084,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       if (sync.userId && sync.userId !== me.user.id) {
         /* a different account on this phone (or the same login after the server's data was cleared):
            what the phone holds belongs to someone else, so start clean */
-        state = freshState(); saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; clearDocuments(); clearCe(); clearSignoffs(); first = true; switched = true; changed = true;
+        state = freshState(); saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearChanges(); clearNotifications(); em.list = []; clearDocuments(); clearCe(); clearSignoffs(); first = true; switched = true; changed = true;
       }
       sync.userId = me.user.id;
       sync.me = { profiles: me.profiles || { supervisee: !me.needsBootstrap, supervisor: false }, supervisorProfile: me.supervisorProfile || null, signedByEmail: me.signedByEmail || null, counts: me.connections || null };
@@ -4074,7 +4146,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       /* the connection list, the weeks under each live connection, the deletion requests, the notification
          settings and the requests for sign-off by email ride along with every sync; if they cannot be fetched
          the last ones stand */
-      return loadConnections().then(loadAllWeeks).then(loadDeletions).then(loadNotifications).then(loadSignoffs).catch(function () { /* shown next time */ });
+      return loadConnections().then(loadAllWeeks).then(loadDeletions).then(loadChanges).then(loadNotifications).then(loadSignoffs).catch(function () { /* shown next time */ });
     }).then(function () {
       finishApply();
       if (autoMirrorSites()) changed = true;
@@ -4266,7 +4338,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     auth.signOut();
     var keep = { palette: state.palette, chart: state.chart, step: state.step, supWeeks: state.supWeeks };
     state = freshState(); state.palette = keep.palette; state.chart = keep.chart; state.step = keep.step; state.supWeeks = keep.supWeeks;
-    saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearNotifications(); em.list = []; clearDocuments(); clearCe(); clearSignoffs(); rememberSide('logbook');
+    saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearChanges(); clearNotifications(); em.list = []; clearDocuments(); clearCe(); clearSignoffs(); rememberSide('logbook');
     dayOpen = {}; filterCat = 'all'; openCat = null; moveOpen = null; rmArm = null; supMoveOpen = null;
     renderAll(); go('dashboard'); showAccount('welcome');
   }
@@ -4335,7 +4407,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     /* a sync in flight loads the connections itself on its way out */
     if (!signedIn() || refreshing || syncing) return;
     if (!force && Date.now() - refreshedAt < 60000) return;
-    refreshing = loadConnections().then(loadAllWeeks).then(loadDeletions).then(function () { refreshing = null; refreshedAt = Date.now(); renderSides(); }, function () { refreshing = null; });
+    refreshing = loadConnections().then(loadAllWeeks).then(loadDeletions).then(loadChanges).then(function () { refreshing = null; refreshedAt = Date.now(); renderSides(); }, function () { refreshing = null; });
   }
   /* a connection made, answered or ended changes which weeks belong where, so the weeks are read again too */
   function afterConnChange() {
@@ -4383,7 +4455,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var box = $('connNotice');
     var waiting = conns.filter(function (c) { return c.role === 'supervisee' && c.status === 'requested' && !c.requestedByMe; });
     var asked = conns.filter(function (c) { return c.role === 'supervisor' && c.status === 'requested' && !c.requestedByMe; });
-    box.hidden = !waiting.length && !asked.length && !weekNoticesHtml(false) && !deletionNoticesHtml(false) && !siteNoticesHtml(false) && !reminderNoticesHtml(false) && !signoffNoticesHtml(false);
+    box.hidden = !waiting.length && !asked.length && !weekNoticesHtml(false) && !deletionNoticesHtml(false) && !changeNoticesHtml(false) && !siteNoticesHtml(false) && !reminderNoticesHtml(false) && !signoffNoticesHtml(false);
     if (box.hidden) { box.innerHTML = ''; return; }
     var html = waiting.map(function (c) {
       var who = c.supervisor;
@@ -4395,6 +4467,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       '<div class="btns"><button type="button" class="btn-sm fill" data-go-sv="1">Open supervising</button></div></div>';
     html += weekNoticesHtml(!!html);
     html += deletionNoticesHtml(!!html);
+    html += changeNoticesHtml(!!html);
     html += siteNoticesHtml(!!html);
     html += reminderNoticesHtml(!!html);
     html += signoffNoticesHtml(!!html);
@@ -4406,6 +4479,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (b.dataset.respond) { var c = connById(b.dataset.respond); if (c) openAccept(c); return; }
     if (b.dataset.week) { var wc = connById(b.dataset.weekConn); if (wc) openWeek(wc, b.dataset.week); return; }
     if (b.dataset.dismissDel) { dismissDeletionNotice(b.dataset.dismissDel); return; }
+    if (b.dataset.dismissChg) { dismissChangeNotice(b.dataset.dismissChg); return; }
+    if (b.dataset.chg) { var cr = changeById(b.dataset.chg); if (cr) openChangeReview(cr); return; }
     if (b.dataset.remDismiss) { dismissReminderNotice(b.dataset.remDismiss); return; }
     if (b.dataset.remView) { dismissReminderNotice(b.dataset.remView); openNotifications(); return; }
     if (b.dataset.sitelink) { var sc = connById(b.dataset.sitelink); var sx = sc ? (sc.sites || []).filter(function (x) { return x.id === b.dataset.sitelinkSite; })[0] : null; if (sc && sx) openSiteLink(sc, sx); return; }
@@ -4524,6 +4599,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       var p = c.supervisee;
       var waiting = c.weeks && c.weeks.awaitingSignature ? '<span class="pill">' + plural(c.weeks.awaitingSignature, 'week') + ' to sign</span>' : '';
       var dels = c.deletions && c.deletions.pending ? '<span class="pill warn">' + plural(c.deletions.pending, 'deletion request') + '</span>' : '';
+      var asked = changesWaitingOn(c.id).length; if (asked) dels = '<span class="pill warn">' + plural(asked, 'change request') + '</span>' + (dels ? ' ' + dels : '');
       return '<button type="button" class="sv-row" data-open="' + c.id + '"' + (muted ? ' style="opacity:.7"' : '') + '><span class="av">' + esc(initials(p)) + '</span>' +
         '<div class="row-main"><div class="row-title">' + esc(personLabel(p)) + '</div><div class="row-sub">' + (p.displayName && p.email ? esc(p.email) + ' · ' : '') + esc(connMeta(c)) + (dels ? '<br>' + dels : '') + '</div></div>' + waiting + CHEV_R + '</button>';
     }
@@ -4596,6 +4672,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     api('/v1/connections/' + c.id + '/hours').then(function (h) { if (det.conn && det.conn.id === c.id) { det.hours = h; det.conn = h.connection; renderSvDetail(); } }, function (err) { $('svDetStatus').textContent = apiMessage(err); });
     if (accepted(c)) loadWeeks(c.id).then(function () { if (det.conn && det.conn.id === c.id) renderDetailWeeks(c); }, function () { /* cached weeks stand */ });
     loadDeletions().then(function () { if (det.conn && det.conn.id === c.id) renderDetailDeletions(c); }, function () { /* the cached list stands */ });
+    loadChanges().then(function () { if (det.conn && det.conn.id === c.id) renderDetailChanges(c); });
   }
   /* reload what the detail sheet shows after a decision changed it */
   function refreshSvDetail() {
@@ -4645,7 +4722,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       html += '<button type="button" class="ro-row" data-hist="' + e.id + '" style="width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;font:inherit"><div class="row-main"><div class="row-title">' + esc(e.categoryName) + (e.pendingDeletion ? '<span class="pill warn">Deletion requested</span>' : '') + '</div>' + (sub.length ? '<div class="row-sub">' + sub.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') + '</div><div class="row-h">' + hrs(e.minutes) + '<small>h</small></div>' + CHEV_R + '</button>';
     });
     $('svDetEntries').innerHTML = html;
-    renderDetailDeletions(c);
+    renderDetailDeletions(c); renderDetailChanges(c);
   }
   $('svDetEntries').addEventListener('click', function (ev) { var b = ev.target.closest('[data-hist]'); if (b) openHistory(b.dataset.hist); });
   $('svDetBack').addEventListener('click', function () { closeSheet('sheet-sv-detail'); det.conn = null; renderSv(); });
@@ -4818,7 +4895,13 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   /* how a locked week is put into words: with a connected supervisor, out by email, or signed by email */
   function lockWords(l) {
-    if (!l.outside) return { state: 'is with ' + esc(l.who) + ' for sign-off', entry: 'Ask them to return or reopen it to make changes.', date: ', or ask them to return or reopen the week.' };
+    if (!l.outside) {
+      var signed = l.week && l.week.status === 'signed';
+      return { state: signed ? 'was signed by ' + esc(l.who) : 'is with ' + esc(l.who) + ' for sign-off',
+        entry: 'To correct this entry, change what is wrong below, say why, and send it to ' + esc(l.who) + ' to approve.' + (signed ? ' The week stays signed.' : ''),
+        add: 'To add this session to it, fill it in, say why it was missed, and send it to ' + esc(l.who) + ' to approve. Or choose another date.',
+        date: '. To add to a locked week, log one session at a time and send it to ' + esc(l.who) + ' to approve.' };
+    }
     if (l.signed) return { state: 'was signed by ' + esc(l.who) + ' by email', entry: 'A week signed by email stays as it was signed.', date: '.' };
     return { state: 'is with ' + esc(l.who) + ' for sign-off by email', entry: 'Withdraw the request to make changes.', date: ', or withdraw the request.' };
   }
@@ -4977,12 +5060,14 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       '<p class="fine">' + esc(statusLine(summary, role, other)) + '</p>' +
       (d && d.signatureImage ? '<img class="wd-sig" src="' + d.signatureImage + '" alt="Signature">' : '') +
       (s && s.signedLicense && summary.status === 'signed' ? '<p class="fine">License number ' + esc(s.signedLicense) + ' (not verified)</p>' : '') +
-      (summary.status === 'submitted' || summary.status === 'signed' ? '<p class="fine">' + (role === 'supervisee' ? 'These entries are locked while the week is with ' + esc(other) + '.' : 'The entries below are the week as it was submitted.') + '</p>' : '') + '</div>';
+      (s && s.correctionNote && (summary.status === 'submitted' || summary.status === 'signed') ? '<p class="fine">Corrected ' + esc(fmtIso((s.signedAt || s.submittedAt).slice(0, 10))) + '. ' + esc(s.correctionNote) + '.</p>' : '') +
+      (summary.status === 'submitted' || summary.status === 'signed' ? '<p class="fine">' + (role === 'supervisee' ? 'These entries are locked' + (summary.status === 'signed' ? '.' : ' while the week is with ' + esc(other) + '.') + ' To correct one, open it from your entries and send the change to ' + esc(other) + ' to approve.' : 'The entries below are the week as it stands' + (summary.status === 'signed' ? ' signed.' : ' with you.')) + '</p>' : '') + '</div>';
     $('wdTotal').textContent = summary.entryCount ? plural(summary.entryCount, 'entry') + ' · ' + hrs(summary.totalMinutes) + ' h' : '';
     if (!d) { $('wdEntries').innerHTML = '<p class="note">Loading…</p>'; }
     else if (!d.entries.length) { $('wdEntries').innerHTML = '<p class="note">No entries in this week.</p>'; }
     else {
-      var html = '', cur = null;
+      var html = '', cur = null, asked = {};
+      pendingChangesIn(c.id, summary.weekStart).forEach(function (r) { if (r.entryId) asked[r.entryId] = true; });
       d.entries.forEach(function (e) {
         if (e.entryDate !== cur) { cur = e.entryDate; html += '<div class="rec-date">' + fmtDate(fromIso(cur)) + '</div>'; }
         var sub = [];
@@ -4991,10 +5076,11 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         if (e.siteName) sub.push(esc(e.siteName));
         if (e.clientCode) sub.push('Client ' + esc(e.clientCode));
         if (e.note) sub.push(esc(e.note));
-        html += '<div class="ro-row"><div class="row-main"><div class="row-title">' + esc(e.categoryName) + (e.pendingDeletion ? '<span class="pill warn">Deletion requested</span>' : '') + '</div>' + (sub.length ? '<div class="row-sub">' + sub.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') + '</div><div class="row-h">' + hrs(e.minutes) + '<small>h</small></div></div>';
+        html += '<div class="ro-row"><div class="row-main"><div class="row-title">' + esc(e.categoryName) + (e.pendingDeletion ? '<span class="pill warn">Deletion requested</span>' : asked[e.id] ? '<span class="pill warn">Change requested</span>' : '') + '</div>' + (sub.length ? '<div class="row-sub">' + sub.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') + '</div><div class="row-h">' + hrs(e.minutes) + '<small>h</small></div></div>';
       });
       $('wdEntries').innerHTML = html;
     }
+    renderWeekChanges(c, summary.weekStart);
     /* actions by role and status; a connection that has ended still takes the weeks inside its period */
     var live = accepted(c);
     var canSubmit = role === 'supervisee' && live && summary.closed && (summary.status === 'open' || summary.status === 'returned' || summary.status === 'reopened');
@@ -5030,7 +5116,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       if (h.signedAt) lines.push('Signed by ' + (h.signedName || other) + (h.signedCredential ? ', ' + h.signedCredential : '') + ' on ' + fmtIso(h.signedAt.slice(0, 10)));
       if (h.reopenedAt) lines.push('Reopened ' + fmtIso(h.reopenedAt.slice(0, 10)) + (h.reopenReason ? ': ' + h.reopenReason : ''));
       if (h.returnedAt) lines.push('Returned ' + fmtIso(h.returnedAt.slice(0, 10)) + (h.returnNote ? ': ' + h.returnNote : ''));
+      if (h.correctionNote) lines.unshift(h.correctionNote);
       if (h.status === 'superseded') lines.push('Replaced by a later submission');
+      if (h.status === 'corrected') lines.push('Replaced by a corrected version' + (h.correctedAt ? ' on ' + fmtIso(h.correctedAt.slice(0, 10)) : ''));
       return '<div class="hist-row"><b>Version ' + n + '</b>' + lines.map(function (l) { return '<span>' + esc(l) + '</span>'; }).join('') + '</div>';
     }).join('');
   }
@@ -5090,8 +5178,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   /* ---------- deletion requests and history ----------
      Once a supervisor covers an entry, deleting it is a request: the supervisee gives a reason,
      the supervisor approves or declines with a note, and the approval is what deletes the entry
-     (the server does it and the phone learns of it on the next sync). Every change to an entry
-     is in its history, which both sides can open. */
+     (the server does it and the phone learns of it on the next sync). A week that was signed or
+     waiting stays that way, without the entry. Every change to an entry is in its history, which
+     both sides can open. */
   var DELS_KEY = 'praxisplus.deletions';
   var dels = { list: [], seen: {} };
   try { var rawDels = JSON.parse(localStorage.getItem(DELS_KEY) || 'null'); if (rawDels && Array.isArray(rawDels.list)) dels = { list: rawDels.list, seen: rawDels.seen || {} }; } catch (e) { /* nothing cached */ }
@@ -5197,8 +5286,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('rvBody').innerHTML = '<p class="label">' + esc(personLabel(r.supervisee)) + ' asks to delete</p>' +
       '<div class="ro-row" style="padding-left:0;border-top:0"><div class="row-main"><div class="row-title">' + esc(e.categoryName || 'Entry') + '</div><div class="row-sub"><span>' + esc(fmtIso(e.entryDate || '')) + '</span>' + sub.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div></div><div class="row-h">' + hrs(e.minutes || 0) + '<small>h</small></div></div>' +
       '<p class="fine" style="margin-top:10px"><b>Reason:</b> ' + esc(r.reason) + '</p>' +
-      (r.weekStatus === 'signed' ? '<p class="notice" style="margin-top:10px">This entry is in a week you signed. Approving reopens that week: the supervisee submits it again and you sign the new version.</p>'
-        : r.weekStatus === 'submitted' ? '<p class="notice" style="margin-top:10px">This entry is in a week waiting for your signature. Approving returns that week to the supervisee to submit again.</p>' : '') +
+      (r.weekStatus === 'signed' ? '<p class="notice" style="margin-top:10px">This entry is in a week you signed. Approving deletes it and keeps the week signed without it: your signature goes on the corrected week, and the version you signed before stays in its history.</p>'
+        : r.weekStatus === 'submitted' ? '<p class="notice" style="margin-top:10px">This entry is in a week waiting for your signature. Approving deletes it; the week stays with you to sign.</p>' : '') +
       '<p class="fine" style="margin-top:10px">Asked ' + esc(fmtIso(r.requestedAt.slice(0, 10))) + '. <button type="button" class="link-btn" data-hist="' + r.entryId + '" style="min-height:0">Entry history</button></p>';
     $('rvNote').value = ''; $('rvNoteOut').textContent = '';
     $('rvApprove').textContent = 'Approve deletion'; $('rvApprove').disabled = false; $('rvDecline').disabled = false;
@@ -5251,6 +5340,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         case 'deletion_approved': line = '<b>' + esc(who) + '</b> approved the deletion' + (ev.text ? ': “' + esc(ev.text) + '”' : '.'); break;
         case 'deletion_declined': line = '<b>' + esc(who) + '</b> declined the deletion' + (ev.text ? ': “' + esc(ev.text) + '”' : '.'); break;
         case 'deletion_withdrawn': line = '<b>' + esc(who) + '</b> withdrew the deletion request.'; break;
+        case 'change_requested': line = '<b>' + esc(who) + '</b> asked for a change to it' + (ev.text ? ': “' + esc(ev.text) + '”' : '.'); break;
+        case 'change_approved': line = '<b>' + esc(who) + '</b> approved the change' + (ev.text ? ': “' + esc(ev.text) + '”' : '.'); break;
+        case 'change_declined': line = '<b>' + esc(who) + '</b> declined the change' + (ev.text ? ': “' + esc(ev.text) + '”' : '.'); break;
+        case 'change_withdrawn': line = '<b>' + esc(who) + '</b> withdrew the request for a change.'; break;
+        case 'addition_requested': line = '<b>' + esc(who) + '</b> asked for this session to be added to a locked week' + (ev.text ? ': “' + esc(ev.text) + '”' : '.'); break;
+        case 'addition_approved': line = '<b>' + esc(who) + '</b> approved it, and the session was added' + (ev.text ? ': “' + esc(ev.text) + '”' : '.'); break;
         default: line = esc(ev.kind);
       }
       return '<div class="hist-row"><span class="hi-when">' + esc(fmtWhen(ev.at)) + '</span><span>' + line + '</span></div>';
@@ -7312,6 +7407,249 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     }, function (err) {
       signoffPaperDone(mine, (copy ? 'The record could not be brought up to date, so no packet was made. ' : 'The copy of the license could not be fetched, so no packet was made. ') + (err && err.code ? signoffMessage(err) : 'Check the connection and try again.'));
     });
+  });
+  /* ---------- change requests ----------
+     A week that is with the supervisor, or signed, is locked. A mistake in it is corrected by asking:
+     the supervisee changes the entry in the usual form (or fills in the session that is missing), says
+     why, and sends it; the supervisor sees the entry as it is and as asked, and approves or declines.
+     The server makes an approved change and leaves the week as it was: signed stays signed. The phone
+     learns of the entry on the next sync. */
+  var CHGS_KEY = 'praxisplus.changes';
+  var chgs = { list: [], seen: {} };
+  try { var rawChgs = JSON.parse(localStorage.getItem(CHGS_KEY) || 'null'); if (rawChgs && Array.isArray(rawChgs.list)) chgs = { list: rawChgs.list, seen: rawChgs.seen || {} }; } catch (e) { /* nothing cached */ }
+  function saveChgs() { try { localStorage.setItem(CHGS_KEY, JSON.stringify(chgs)); } catch (e) { /* storage unavailable */ } }
+  function clearChanges() { chgs = { list: [], seen: {} }; saveChgs(); }
+  /* the cached list stands when the server cannot be asked, so a refresh never stops here */
+  function loadChanges() {
+    if (!signedIn()) return Promise.resolve([]);
+    return api('/v1/change-requests').then(function (r) {
+      chgs.list = (r && r.requests) || [];
+      var keep = {}; chgs.list.forEach(function (x) { keep[x.id] = true; });
+      Object.keys(chgs.seen).forEach(function (id) { if (!keep[id]) delete chgs.seen[id]; });
+      saveChgs(); return chgs.list;
+    }, function () { return chgs.list; });
+  }
+  function replaceChg(req) {
+    if (!req) return;
+    var at = -1; chgs.list.forEach(function (r, i) { if (r.id === req.id) at = i; });
+    if (at >= 0) chgs.list[at] = req; else chgs.list.unshift(req);
+    saveChgs();
+  }
+  function changeById(id) { return chgs.list.filter(function (r) { return r.id === id; })[0] || null; }
+  function pendingChangeFor(localEntryId) {
+    var id = entryServerId(localEntryId); if (!id) return null;
+    return chgs.list.filter(function (r) { return r.status === 'pending' && r.kind === 'edit' && r.entryId === id; })[0] || null;
+  }
+  function pendingChangesIn(connId, ws) { return chgs.list.filter(function (r) { return r.status === 'pending' && r.connectionId === connId && r.weekStart === ws; }); }
+  function changesWaitingOn(connId) { return chgs.list.filter(function (r) { return r.role === 'supervisor' && r.status === 'pending' && r.connectionId === connId; }); }
+
+  /* --- a request in words --- */
+  function sessionWords(f) { return hrs(f.minutes) + ' h ' + f.categoryName + (f.subcategoryName ? ' (' + f.subcategoryName + ')' : ''); }
+  function modalityWords(m) { return m && MOD_BY_ID[m] ? MOD_BY_ID[m].label : 'Not set'; }
+  /* what a request would change, field by field: as the entry reads now, and as asked */
+  function changeRows(r) {
+    var b = r.before, p = r.proposed, rows = [];
+    if (!b) return rows;
+    function row(k, differs, from, to) { if (differs) rows.push({ k: k, from: from, to: to }); }
+    row('Date', b.entryDate !== p.entryDate, fmtIso(b.entryDate), fmtIso(p.entryDate));
+    row('Type of hours', b.categoryId !== p.categoryId, b.categoryName, p.categoryName);
+    row('Subcategory', (b.subcategoryId || '') !== (p.subcategoryId || ''), b.subcategoryName || 'None', p.subcategoryName || 'None');
+    row('Duration', b.minutes !== p.minutes, b.minutes + ' min', p.minutes + ' min');
+    row('Format', (b.modality || '') !== (p.modality || ''), modalityWords(b.modality), modalityWords(p.modality));
+    row('Site', (b.siteId || '') !== (p.siteId || ''), b.siteName || 'No site', p.siteName || 'No site');
+    row('Client code', (b.clientCode || '') !== (p.clientCode || ''), b.clientCode || 'None', p.clientCode || 'None');
+    row('Note', (b.note || '') !== (p.note || ''), b.note || 'None', p.note || 'None');
+    return rows;
+  }
+  function changeFieldList(r) { return changeRows(r).map(function (x) { return x.k.toLowerCase(); }).join(', '); }
+  function changeSessionHtml(f) {
+    var sub = ['<span>' + esc(fmtIso(f.entryDate)) + '</span>'];
+    if (f.subcategoryName) sub.push('<span>' + esc(f.subcategoryName) + '</span>');
+    if (f.modality && MOD_BY_ID[f.modality]) sub.push('<span>' + MOD_BY_ID[f.modality].label + '</span>');
+    if (f.siteName) sub.push('<span>' + esc(f.siteName) + '</span>');
+    if (f.clientCode) sub.push('<span>Client ' + esc(f.clientCode) + '</span>');
+    if (f.note) sub.push('<span>' + esc(f.note) + '</span>');
+    return '<div class="ro-row" style="padding-left:0;border-top:0"><div class="row-main"><div class="row-title">' + esc(f.categoryName) + '</div><div class="row-sub">' + sub.join('') + '</div></div><div class="row-h">' + hrs(f.minutes) + '<small>h</small></div></div>';
+  }
+  function changeMessage(err) {
+    var c = err && err.code;
+    if (c === 'week_open') return 'That week is not locked any more, so the hours in it are changed directly.';
+    if (c === 'other_week') return 'A change keeps the session inside its week. Pick a day in the same week.';
+    if (c === 'nothing_changed') return 'Nothing is different from the entry as it is. Change what is wrong first.';
+    if (c === 'deletion_waiting') return 'A request to delete this entry is waiting. Withdraw it first.';
+    if (c === 'already_requested') return 'A change to this entry is already waiting for an answer.';
+    if (c === 'too_many_waiting') return 'Ten sessions are already waiting to be added to that week. Wait for an answer first.';
+    if (c === 'entry_changed' || c === 'entry_gone') return 'The entry was changed after this was asked. Decline the request; they can ask again.';
+    if (c === 'settled') return 'That request has already been answered.';
+    if (c === 'unknown_type' || c === 'unknown_subcategory' || c === 'unknown_site') return 'The server does not have that type, subcategory or site yet. Sync and send it again.';
+    if (c === 'not_allowed_now') return 'That request cannot be made or answered now. Go back and open it again.';
+    return apiMessage(err);
+  }
+
+  /* --- logbook side: the log form sends what it holds instead of saving it --- */
+  /* what the form can ask for when its week is locked under a connection: a change to the entry in it, or
+     the session added to it. null when the form saves as usual, or the week is out by email. */
+  function formChange() {
+    if (!form) return null;
+    var original = form.id ? state.entries.filter(function (x) { return x.id === form.id; })[0] : null;
+    if (original) {
+      var at = weekLockFor(original.sup, original.date);
+      return at && !at.outside ? { kind: 'edit', lock: at, entry: original } : null;
+    }
+    if (form.id || !ISO_DATE_RE.test(form.date || '')) return null;
+    if (form.extraDates.filter(function (d) { return ISO_DATE_RE.test(d); }).length) return null;
+    var l = weekLockFor(form.sup, form.date);
+    return l && !l.outside ? { kind: 'add', lock: l } : null;
+  }
+  $('logChangeSend').addEventListener('click', function () {
+    var ask = formChange(); if (!ask) return;
+    var out = $('logChangeStatus'), btn = this, who = ask.lock.who, c = ask.lock.conn;
+    form.client = $('clientInput').value.trim(); form.note = $('noteInput').value.trim();
+    form.minutes = Math.min(600, Math.max(1, Math.round(parseInt($('durMin').value, 10) || form.minutes)));
+    if (!ISO_DATE_RE.test(form.date || '')) { out.textContent = 'Choose a date first.'; return; }
+    if (weekStartFor(form.date, c.weekStartDow) !== ask.lock.week.weekStart) { out.textContent = 'A change keeps the session inside its week, ' + weekLabelLong(ask.lock.week.weekStart) + '.'; return; }
+    var reason = $('logChangeReason').value.trim();
+    if (!reason) { out.textContent = 'Write why this is needed first.'; $('logChangeReason').focus(); return; }
+    var catId = form.cat;
+    if (catId === '__other') { catId = ensureCategory($('otherName').value); if (!catId) { out.textContent = 'Type a name for the new type.'; $('otherName').focus(); return; } saveState(); }
+    var proposed = { entryDate: form.date, categoryId: catUuid(catId), subcategoryId: form.sub ? subUuid(catId, form.sub) : null, minutes: form.minutes,
+      modality: MOD_BY_ID[form.modality] ? form.modality : null, siteId: form.site && site(form.site) ? siteUuid(form.site) : null, clientCode: form.client, note: form.note };
+    var body = ask.kind === 'edit' ? { kind: 'edit', entryId: entryUuid(ask.entry.id), proposed: proposed, reason: reason }
+      : { kind: 'add', supervisorRecordId: supUuid(form.sup), proposed: proposed, reason: reason };
+    btn.disabled = true; out.textContent = 'Sending…';
+    /* the entry, and any type or site it names, has to be on the server before anyone can be asked about it */
+    syncNow('change').catch(function () { /* the request below says what is wrong */ }).then(function () {
+      return api('/v1/change-requests', { method: 'POST', body: body });
+    }).then(function (r) {
+      replaceChg(r && r.request); btn.disabled = false; out.textContent = '';
+      closeSheet('sheet-log'); renderAll(); toast('Sent to ' + who + ' to approve');
+    }, function (err) { btn.disabled = false; out.textContent = changeMessage(err); });
+  });
+  function withdrawChange(req, then) {
+    api('/v1/change-requests/' + req.id + '/withdraw', { method: 'POST', body: {} }).then(function (r) {
+      replaceChg(r && r.request); renderAll(); renderSides();
+      if (!$('sheet-log').hidden && form) renderForm();
+      if (!$('sheet-week').hidden) renderWeekSheet();
+      toast('Request withdrawn'); if (then) then();
+    }, function (err) { toast(changeMessage(err)); });
+  }
+  $('logPendingChg').addEventListener('click', function (ev) {
+    if (!ev.target.closest('#logWithdrawChg')) return;
+    var pending = form && form.id ? pendingChangeFor(form.id) : null;
+    if (pending) withdrawChange(pending);
+  });
+
+  /* --- the dashboard: answers for the supervisee, waiting requests for the supervisor --- */
+  function changeNoticesHtml(after) {
+    var html = '';
+    function gap() { return after || html ? ' style="margin-top:10px"' : ''; }
+    chgs.list.filter(function (r) { return r.role === 'supervisee' && (r.status === 'approved' || r.status === 'declined') && !chgs.seen[r.id]; }).forEach(function (r) {
+      var who = '<b>' + esc(personLabel(r.supervisor)) + '</b> ', ok = r.status === 'approved', text;
+      if (r.kind === 'add') text = (ok ? 'approved adding your ' : 'declined adding your ') + esc(sessionWords(r.proposed)) + ' session of ' + esc(fmtIso(r.proposed.entryDate));
+      else text = (ok ? 'approved your change to the ' : 'declined your change to the ') + esc(sessionWords(r.before)) + ' entry of ' + esc(fmtIso(r.before.entryDate)) + ' (' + esc(changeFieldList(r)) + ')';
+      html += '<div' + gap() + '>' + who + text + (r.decisionNote ? ': ' + esc(r.decisionNote) : '.') +
+        '<div class="btns">' + (r.entryId ? '<button type="button" class="btn-sm" data-hist="' + r.entryId + '">History</button>' : '') + '<button type="button" class="btn-sm" data-dismiss-chg="' + r.id + '">Dismiss</button></div></div>';
+    });
+    /* a session waiting to be added has no entry to carry the mark, so it is said here */
+    var byConn = {};
+    chgs.list.filter(function (r) { return r.role === 'supervisee' && r.status === 'pending' && r.kind === 'add'; }).forEach(function (r) { (byConn[r.connectionId] = byConn[r.connectionId] || []).push(r); });
+    Object.keys(byConn).forEach(function (id) {
+      var list = byConn[id], r = list[0];
+      html += '<div' + gap() + '>Waiting for <b>' + esc(personLabel(r.supervisor)) + '</b> to approve adding ' + (list.length === 1 ? 'your ' + esc(sessionWords(r.proposed)) + ' session of ' + esc(fmtIso(r.proposed.entryDate)) : list.length + ' sessions') + '.' +
+        '<div class="btns"><button type="button" class="btn-sm" data-chg="' + r.id + '">' + (list.length === 1 ? 'View the request' : 'View the first') + '</button></div></div>';
+    });
+    var mine = chgs.list.filter(function (r) { return r.role === 'supervisor' && r.status === 'pending'; });
+    if (mine.length) {
+      html += '<div' + gap() + '>' + (mine.length === 1 ? '<b>' + esc(personLabel(mine[0].supervisee)) + '</b> asked you to approve a change to their hours.' : '<b>' + mine.length + ' change requests</b> are waiting for you.') +
+        '<div class="btns"><button type="button" class="btn-sm fill" data-go-sv="1">Open supervising</button></div></div>';
+    }
+    return html;
+  }
+  function dismissChangeNotice(id) { chgs.seen[id] = true; saveChgs(); renderConnNotice(); }
+
+  /* --- one request in a row: in the supervisee's detail on the supervising side, and in the week on both sides --- */
+  function changeRowHtml(r) {
+    var f = r.before || r.proposed;
+    var what = r.kind === 'add' ? 'Add a session' : 'Change ' + changeFieldList(r);
+    return '<button type="button" class="dr-row" data-chg="' + r.id + '"><div class="row-main"><div class="row-title">' + esc(what) + '</div>' +
+      '<div class="row-sub">' + esc(sessionWords(f)) + ' · ' + esc(fmtIso(f.entryDate)) + '<br><span class="dr-reason">“' + esc(r.reason) + '”</span></div></div>' + CHEV_R + '</button>';
+  }
+  function renderDetailChanges(c) {
+    var pending = changesWaitingOn(c.id);
+    $('svDetChgPanel').hidden = !pending.length;
+    $('svDetChanges').innerHTML = pending.map(changeRowHtml).join('');
+  }
+  function renderWeekChanges(c, ws) {
+    var pending = pendingChangesIn(c.id, ws);
+    $('wdChgPanel').hidden = !pending.length;
+    $('wdChanges').innerHTML = pending.map(changeRowHtml).join('');
+  }
+  function openChangeFrom(ev) { var b = ev.target.closest('[data-chg]'); if (!b) return; var r = changeById(b.dataset.chg); if (r) openChangeReview(r); }
+  $('svDetChanges').addEventListener('click', openChangeFrom);
+  $('wdChanges').addEventListener('click', openChangeFrom);
+
+  /* --- the request itself: the supervisor decides it; the supervisee reads it and can take it back --- */
+  var cv = { req: null, arm: false, timer: null };
+  function approveWords(r) { return r.kind === 'add' ? 'Add the session' : 'Approve the change'; }
+  function openChangeReview(r) {
+    cv.req = r; cv.arm = false; clearTimeout(cv.timer);
+    var sup = r.role === 'supervisor', pending = r.status === 'pending', add = r.kind === 'add';
+    var name = sup ? personLabel(r.supervisee) : personLabel(r.supervisor);
+    var open = r.weekStatus !== 'signed' && r.weekStatus !== 'submitted';
+    var html = '<p class="label">' + (sup ? esc(name) + (add ? ' asks to add this session' : ' asks to change this entry') : 'You asked ' + esc(name) + (add ? ' to add this session' : ' to change this entry')) + '</p>';
+    html += changeSessionHtml(add ? r.proposed : r.before);
+    html += changeRows(r).map(function (x) {
+      return '<div class="chg-row"><div class="k">' + x.k + '</div><div class="v"><span class="was">' + esc(x.from) + '</span><span class="to">to</span><span class="now">' + esc(x.to) + '</span></div></div>';
+    }).join('');
+    html += '<p class="fine" style="margin-top:10px"><b>Reason:</b> ' + esc(r.reason) + '</p>';
+    if (pending && sup) {
+      html += '<p class="notice" style="margin-top:10px">' + (r.weekStatus === 'signed' ? 'This is in a week you signed. Approving ' + (add ? 'adds the session' : 'makes the change') + ' and keeps the week signed: your signature goes on the corrected week, and the version you signed before stays in its history.'
+        : r.weekStatus === 'submitted' ? 'This is in a week waiting for your signature. Approving ' + (add ? 'adds the session' : 'makes the change') + '; the week stays with you to sign.'
+        : 'This week is open again, so ' + esc(name) + ' can change the hours in it directly. This request can only be declined.') + '</p>';
+    }
+    if (!pending) {
+      var when = r.decidedAt ? ' on ' + esc(fmtIso(r.decidedAt.slice(0, 10))) : '';
+      html += '<p class="notice" style="margin-top:10px">' + (r.status === 'approved' ? 'Approved' + when : r.status === 'declined' ? 'Declined' + when : 'Withdrawn') + (r.decisionNote ? ': ' + esc(r.decisionNote) : '.') + '</p>';
+    } else if (!sup) {
+      html += '<p class="notice" style="margin-top:10px">Waiting for ' + esc(name) + ' to answer. ' + (add ? 'The session is not in your logbook until they approve.' : 'The entry stays as it is until they approve.') + '</p>';
+    }
+    html += '<p class="fine" style="margin-top:10px">Asked ' + esc(fmtIso(r.requestedAt.slice(0, 10))) + ', for the week of ' + esc(weekLabel(r.weekStart)) + '.' + (r.entryId ? ' <button type="button" class="link-btn" data-hist="' + r.entryId + '" style="min-height:0">Entry history</button>' : '') + '</p>';
+    $('cvBody').innerHTML = html;
+    $('cvNote').value = ''; $('cvNoteOut').textContent = '';
+    $('cvApprove').textContent = approveWords(r); $('cvApprove').disabled = open; $('cvDecline').disabled = false; $('cvWithdraw').disabled = false;
+    $('cvFine').textContent = add ? 'Approving adds the session to ' + name + '’s logbook under you, with your name and the date in its history.' : 'Approving changes the entry as shown. The change is in the entry’s history with your name and the date.';
+    $('cvActions').hidden = !(sup && pending); $('cvMine').hidden = !(!sup && pending);
+    openSheet('sheet-chgreview');
+  }
+  $('cvBody').addEventListener('click', function (ev) { var b = ev.target.closest('[data-hist]'); if (b) openHistory(b.dataset.hist); });
+  $('cvBack').addEventListener('click', function () { closeSheet('sheet-chgreview'); cv.req = null; });
+  /* a decision changes the entry and its week, so everything that shows either is read again */
+  function changeDecided(req) {
+    replaceChg(req); closeSheet('sheet-chgreview'); cv.req = null;
+    renderSides();
+    if (det.conn) { renderDetailChanges(det.conn); refreshSvDetail(); }
+    if (!$('sheet-week').hidden && wd.conn) { renderWeekSheet(); reloadWeek(); }
+  }
+  $('cvApprove').addEventListener('click', function () {
+    if (!cv.req) return;
+    var words = approveWords(cv.req);
+    if (!cv.arm) { cv.arm = true; this.textContent = 'Tap again to approve'; cv.timer = setTimeout(function () { cv.arm = false; $('cvApprove').textContent = words; }, 3500); return; }
+    clearTimeout(cv.timer); var btn = this, add = cv.req.kind === 'add'; btn.disabled = true; $('cvNoteOut').textContent = 'Approving…';
+    var note = $('cvNote').value.trim();
+    api('/v1/change-requests/' + cv.req.id + '/approve', { method: 'POST', body: note ? { note: note } : {} })
+      .then(function (r) { changeDecided(r.request); toast(add ? 'Session added' : 'Entry changed'); }, function (err) { btn.disabled = false; cv.arm = false; btn.textContent = words; $('cvNoteOut').textContent = changeMessage(err); });
+  });
+  $('cvDecline').addEventListener('click', function () {
+    if (!cv.req) return;
+    var note = $('cvNote').value.trim(); if (!note) { $('cvNoteOut').textContent = 'Write a note on why first.'; $('cvNote').focus(); return; }
+    var btn = this; btn.disabled = true; $('cvNoteOut').textContent = 'Declining…';
+    api('/v1/change-requests/' + cv.req.id + '/decline', { method: 'POST', body: { note: note } })
+      .then(function (r) { changeDecided(r.request); toast('Request declined'); }, function (err) { btn.disabled = false; $('cvNoteOut').textContent = changeMessage(err); });
+  });
+  $('cvWithdraw').addEventListener('click', function () {
+    if (!cv.req) return;
+    this.disabled = true;
+    withdrawChange(cv.req, function () { closeSheet('sheet-chgreview'); cv.req = null; });
   });
   /* ---------- boot ---------- */
   applyPalette();
