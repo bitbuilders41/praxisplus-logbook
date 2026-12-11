@@ -2350,7 +2350,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (e.site && site(e.site)) sub += '<span>' + esc(siteDisplayName(site(e.site))) + '</span>';
     if (e.client) sub += '<span>Client ' + esc(e.client) + '</span>';
     if (e.note) sub += '<span>' + esc(e.note) + '</span>';
-    var pend = pendingDeletionFor(e.id) ? '<span class="pill warn">Deletion requested</span>' : pendingChangeFor(e.id) ? '<span class="pill warn">Change requested</span>' : '';
+    var pend = pendingDeletionFor(e.id) ? '<span class="pill warn">Deletion requested</span>' : pendingChangeFor(e.id) ? '<span class="pill warn">' + (pendingChangeFor(e.id).kind === 'remove' ? 'Deletion requested' : 'Change requested') + '</span>' : '';
     return '<button class="row' + (e.id === flashId ? ' flash' : '') + (plain ? ' plain' : '') + '" data-id="' + e.id + '" aria-label="Edit entry">' +
            '<div class="row-main"><div class="row-title">' + esc(c ? c.name : e.cat) + pend + '</div>' + (sub ? '<div class="row-sub">' + sub + '</div>' : '') + '</div>' +
            '<div class="row-h">' + hrs(e.minutes) + '<small>h</small></div>' + CHEV_R + '</button>';
@@ -2398,7 +2398,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       html = cols.map(function (c) { return '<div class="led-col">' + c.h + '</div>'; }).join('');
     } else html = days.map(function (d) { return d.html; }).join('');
     $('ledger').innerHTML = html;
-    var anyOpen = Object.keys(dayOpen).some(function (k) { return dayOpen[k]; });
+    var anyOpen = state.entries.some(function (e) { return dayOpen[e.date]; });
     $('toggleAllDays').textContent = anyOpen ? 'Collapse all' : 'Expand all';
     $('toggleAllDays').hidden = !list.length;
   }
@@ -2608,8 +2608,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   });
   $('recentList').addEventListener('click', function (ev) { var b = ev.target.closest('.row'); if (!b) return; var e = state.entries.filter(function (x) { return x.id === b.dataset.id; })[0]; if (e) openLog(e); });
   $('toggleAllDays').addEventListener('click', function () {
-    var anyOpen = Object.keys(dayOpen).some(function (k) { return dayOpen[k]; });
+    /* only the days that still hold entries count: a day whose entries were deleted may be left marked open */
     var dates = {}; state.entries.forEach(function (e) { dates[e.date] = true; });
+    var anyOpen = Object.keys(dates).some(function (k) { return dayOpen[k]; });
     Object.keys(dates).forEach(function (k) { dayOpen[k] = !anyOpen; });
     renderLedger();
   });
@@ -2690,7 +2691,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     }
     $('logPendingChg').hidden = !waiting;
     if (waiting) {
-      $('logPendingChg').innerHTML = '<b>You asked ' + esc(personLabel(waiting.supervisor)) + ' to approve a change to this entry</b> on ' + esc(fmtIso(waiting.requestedAt.slice(0, 10))) + ' (' + esc(changeFieldList(waiting)) + '). It stays as it is until they answer.' +
+      $('logPendingChg').innerHTML = '<b>You asked ' + esc(personLabel(waiting.supervisor)) + (waiting.kind === 'remove' ? ' to approve removing this entry</b> on ' + esc(fmtIso(waiting.requestedAt.slice(0, 10))) + '.'
+        : ' to approve a change to this entry</b> on ' + esc(fmtIso(waiting.requestedAt.slice(0, 10))) + ' (' + esc(changeFieldList(waiting)) + ').') + ' It stays as it is until they answer' + (waiting.outside ? ' through the link they were sent.' : '.') +
         '<div class="btns"><button type="button" class="btn-sm" data-chg-view="' + waiting.id + '">View the request</button><button type="button" class="btn-sm" id="logWithdrawChg">Withdraw the request</button></div>';
       $('logLocked').hidden = true; $('logSave').disabled = true;
     }
@@ -2700,12 +2702,15 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       $('logChangeSend').textContent = 'Send to ' + ask.lock.who + ' to approve';
       /* said again beside the button: the notice at the top is out of sight by the time the form is filled in */
       $('logChangeLead').innerHTML = (ask.kind === 'edit' ? 'This week ' : 'The week of ' + esc(ask.lock.label) + ' ') + lockWords(ask.lock).state + ' and is locked, so ' +
-        (ask.kind === 'edit' ? 'this change goes to them to approve. The entry stays as it is until they do.' : 'this session goes to them to approve. It is not in your logbook until they do.');
+        (ask.kind === 'edit' ? 'this change goes to them to approve' : 'this session goes to them to approve') + (ask.lock.outside ? ', through a link sent to their email. ' : '. ') +
+        (ask.kind === 'edit' ? 'The entry stays as it is until they do.' : 'It is not in your logbook until they do.');
     }
     /* a change stays with the supervisor whose week it is */
     $('supSelect').disabled = !!waiting || (!!ask && ask.kind === 'edit');
-    $('logDelete').hidden = !original || !!pending || !!waiting || !!covering;
-    $('logRequestDelete').hidden = !original || !!pending || !covering;
+    /* under a connection the supervisor approves a deletion in the app; in a week signed by email, through a link */
+    var removable = !!ask && ask.kind === 'edit' && !!ask.lock.outside;
+    $('logDelete').hidden = !original || !!pending || !!waiting || !!covering || removable;
+    $('logRequestDelete').hidden = !original || !!pending || !!waiting || !(covering || removable);
     $('logRequestDelete').disabled = false;
   }
   /* the site comes from the supervisor card: one site, set without asking; several, a choice; none, no site */
@@ -2805,7 +2810,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   $('logRequestDelete').addEventListener('click', function () {
     var original = form && form.id ? state.entries.filter(function (x) { return x.id === form.id; })[0] : null;
     var c = original ? coveringConnForEntry(original) : null;
-    if (original && c) openDeletionRequest(original, c);
+    if (original && c) { openDeletionRequest(original, c); return; }
+    var ask = original ? formChange() : null;
+    if (ask && ask.kind === 'edit' && ask.lock.outside) openRemovalRequest(original, ask.lock);
   });
   $('logPendingDel').addEventListener('click', function (ev) {
     if (!ev.target.closest('#logWithdrawDel')) return;
@@ -4869,13 +4876,13 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
      down, with the rest of that feature). The phone keeps the list for the same reason it keeps the weeks:
      a week that is out, or was signed that way, stays out of the log form. */
   var SIGNOFF_KEY = 'praxisplus.signoffs';
-  var so = { enabled: false, days: 14, maxWeeks: 26, list: [], seen: {} };
+  var so = { enabled: false, days: 14, maxWeeks: 26, list: [], seen: {}, changes: [] };
   try {
     var rawSo = JSON.parse(localStorage.getItem(SIGNOFF_KEY) || 'null');
-    if (rawSo && typeof rawSo === 'object') { so.enabled = !!rawSo.enabled; so.list = Array.isArray(rawSo.list) ? rawSo.list : []; so.seen = rawSo.seen && typeof rawSo.seen === 'object' ? rawSo.seen : {}; }
+    if (rawSo && typeof rawSo === 'object') { so.enabled = !!rawSo.enabled; so.list = Array.isArray(rawSo.list) ? rawSo.list : []; so.seen = rawSo.seen && typeof rawSo.seen === 'object' ? rawSo.seen : {}; so.changes = Array.isArray(rawSo.changes) ? rawSo.changes : []; }
   } catch (e) { /* nothing cached */ }
-  function saveSignoffs() { try { localStorage.setItem(SIGNOFF_KEY, JSON.stringify({ enabled: so.enabled, list: so.list, seen: so.seen })); } catch (e) { /* storage unavailable */ } }
-  function clearSignoffs() { so.enabled = false; so.list = []; so.seen = {}; saveSignoffs(); }
+  function saveSignoffs() { try { localStorage.setItem(SIGNOFF_KEY, JSON.stringify({ enabled: so.enabled, list: so.list, seen: so.seen, changes: so.changes })); } catch (e) { /* storage unavailable */ } }
+  function clearSignoffs() { so.enabled = false; so.list = []; so.seen = {}; so.changes = []; saveSignoffs(); }
   /* a request holds its weeks until it is answered, withdrawn, or past its last day */
   function signoffLive(r) { return r.status === 'sent' && new Date(r.expiresAt).getTime() > Date.now(); }
   function signoffsForCard(localSupId) { var u = sync.ids.sup[localSupId]; return u ? so.list.filter(function (r) { return r.supervisorRecordId === u; }) : []; }
@@ -4901,6 +4908,13 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         entry: 'To correct this entry, change what is wrong below, say why, and send it to ' + esc(l.who) + ' to approve.' + (signed ? ' The week stays signed.' : ''),
         add: 'To add this session to it, fill it in, say why it was missed, and send it to ' + esc(l.who) + ' to approve. Or choose another date.',
         date: '. To add to a locked week, log one session at a time and send it to ' + esc(l.who) + ' to approve.' };
+    }
+    /* a week signed by email is corrected by asking the supervisor who signed it, who answers through a link */
+    if (l.signed && so.enabled) {
+      return { state: 'was signed by ' + esc(l.who) + ' by email',
+        entry: 'To correct this entry, change what is wrong below, say why, and send it to ' + esc(l.who) + ' to approve. They get a link by email, and the week stays signed.',
+        add: 'To add this session to it, fill it in, say why it was missed, and send it to ' + esc(l.who) + ' to approve by email. Or choose another date.',
+        date: '. To add to a week that was signed by email, log one session at a time and send it to ' + esc(l.who) + ' to approve.' };
     }
     if (l.signed) return { state: 'was signed by ' + esc(l.who) + ' by email', entry: 'A week signed by email stays as it was signed.', date: '.' };
     return { state: 'is with ' + esc(l.who) + ' for sign-off by email', entry: 'Withdraw the request to make changes.', date: ', or withdraw the request.' };
@@ -5215,9 +5229,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   function entryLabel(e) { var c = cat(e.cat); return hrs(e.minutes) + ' h ' + (c ? c.name : e.cat) + (e.sub ? ' (' + e.sub + ')' : '') + ' entry of ' + fmtIso(e.date); }
 
   /* --- logbook side: ask --- */
-  var dr = { entry: null, conn: null };
+  var dr = { entry: null, conn: null, outside: null };
   function openDeletionRequest(entry, c) {
-    dr.entry = entry; dr.conn = c;
+    dr.entry = entry; dr.conn = c; dr.outside = null;
     $('drWho').textContent = 'Ask ' + personLabel(c.supervisor) + ' to approve deleting the ' + entryLabel(entry) + '.';
     $('drReason').value = ''; $('drStatus').textContent = ''; $('drSend').disabled = false;
     openSheet('sheet-delreq'); setTimeout(function () { $('drReason').focus(); }, 50);
@@ -5226,14 +5240,17 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   $('drSend').addEventListener('click', function () {
     var reason = $('drReason').value.trim(); if (!reason) { $('drStatus').textContent = 'Write the reason first.'; $('drReason').focus(); return; }
     if (!dr.entry) return;
-    var btn = this, entry = dr.entry, who = personLabel(dr.conn.supervisor); btn.disabled = true; $('drStatus').textContent = 'Sending…';
+    var btn = this, entry = dr.entry, lock = dr.outside, who = lock ? lock.who : personLabel(dr.conn.supervisor); btn.disabled = true; $('drStatus').textContent = 'Sending…';
     /* the entry has to be on the server before anyone can be asked about it */
     syncNow('deletion').catch(function () { /* the request below says what is wrong */ }).then(function () {
+      /* a week signed by email: the supervisor who signed gets a link and answers there */
+      if (lock) return api('/v1/signoffs/changes', { method: 'POST', body: { kind: 'remove', entryId: entryUuid(entry.id), reason: reason } });
       return api('/v1/entries/' + entryUuid(entry.id) + '/deletion-request', { method: 'POST', body: { reason: reason } });
     }).then(function (r) {
-      replaceDel(r && r.request); dr.entry = null;
+      if (lock) takeOutsideChange(r && r.change); else replaceDel(r && r.request);
+      dr.entry = null;
       closeSheet('sheet-delreq'); closeSheet('sheet-log'); renderAll(); toast('Request sent to ' + who);
-    }, function (err) { btn.disabled = false; $('drStatus').textContent = apiMessage(err); });
+    }, function (err) { btn.disabled = false; $('drStatus').textContent = lock ? changeMessage(err) : apiMessage(err); });
   });
   function withdrawDeletion(req) {
     api('/v1/deletion-requests/' + req.id + '/withdraw', { method: 'POST', body: {} }).then(function (r) {
@@ -5346,6 +5363,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         case 'change_withdrawn': line = '<b>' + esc(who) + '</b> withdrew the request for a change.'; break;
         case 'addition_requested': line = '<b>' + esc(who) + '</b> asked for this session to be added to a locked week' + (ev.text ? ': “' + esc(ev.text) + '”' : '.'); break;
         case 'addition_approved': line = '<b>' + esc(who) + '</b> approved it, and the session was added' + (ev.text ? ': “' + esc(ev.text) + '”' : '.'); break;
+        case 'change_expired': line = 'The request ran out without an answer.'; break;
         default: line = esc(ev.kind);
       }
       return '<div class="hist-row"><span class="hi-when">' + esc(fmtWhen(ev.at)) + '</span><span>' + line + '</span></div>';
@@ -5392,12 +5410,13 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         if (w.decision === 'approved') {
           status = 'signed';
           t = 'Signed by email by ' + (g.name || r.signerName) + (g.credential ? ', ' + g.credential : '') +
-            (g.licenseNumber ? ', license ' + g.licenseNumber + (g.licenseState ? ', ' + g.licenseState : '') + ' (not verified)' : '') + ' on ' + fmtIso((r.answeredAt || '').slice(0, 10));
+            (g.licenseNumber ? ', license ' + g.licenseNumber + (g.licenseState ? ', ' + g.licenseState : '') + ' (not verified)' : '') + ' on ' + fmtIso((r.answeredAt || '').slice(0, 10)) +
+            (w.corrected ? '; corrected with their approval on ' + fmtIso(w.corrected.at.slice(0, 10)) : '');
         } else if (w.decision === 'pending' && signoffLive(r)) {
           status = 'submitted';
           t = 'Sent by email to ' + r.signerName + ' on ' + fmtIso(r.createdAt.slice(0, 10)) + ', waiting for signature';
         } else return;
-        rows.push({ conn: null, byEmail: true, request: r, weekStart: w.weekStart, label: weekLabel(w.weekStart), minutes: w.totalMinutes, status: status, statusText: t,
+        rows.push({ conn: null, byEmail: true, request: r, weekStart: w.weekStart, label: weekLabel(w.weekStart), minutes: w.corrected ? w.corrected.totalMinutes : w.totalMinutes, status: status, statusText: t,
           submission: { signedName: g.name || r.signerName, signedCredential: g.credential || '', signedAt: r.answeredAt || '' }, image: null, ratio: 3 });
       });
     });
@@ -6952,6 +6971,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (r.days) so.days = r.days;
     if (r.maxWeeks) so.maxWeeks = r.maxWeeks;
     if (Array.isArray(r.requests)) so.list = r.requests;
+    if (Array.isArray(r.changes)) so.changes = r.changes;
     saveSignoffs();
   }
   /* whatever shows requests is drawn again when the list moves */
@@ -7236,9 +7256,16 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     }
 
     $('sqWeeks').innerHTML = (r.weeks || []).map(function (w) {
-      var html = '<div class="so-wk"><div class="head">' + esc(weekLabelLong(w.weekStart)) + ' ' + weekPill(w, r) + '</div><p class="fine" style="margin:2px 0 0">' + weekSize(w) + '</p>';
+      /* a week corrected after it was signed shows its hours as they stand now, and says what it was signed with */
+      var fix = w.corrected || null, asked = signoffCorrections(r.id, w.weekStart);
+      var html = '<div class="so-wk"><div class="head">' + esc(weekLabelLong(w.weekStart)) + ' ' + weekPill(w, r) + (fix ? ' <span class="pill">Corrected</span>' : '') + '</div>' +
+        '<p class="fine" style="margin:2px 0 0">' + (fix ? plural(fix.entryCount, 'entry') + ' · ' + hrs(fix.totalMinutes) + ' h as corrected on ' + esc(stampDay(fix.at)) + '. Signed with ' + weekSize(w) + '.' : weekSize(w)) + '</p>';
       if (w.decision === 'declined' && w.declineNote) html += '<p class="so-note"><b>What to fix:</b> ' + esc(w.declineNote) + '</p>';
-      (w.entries || []).forEach(function (e) {
+      asked.forEach(function (c) {
+        html += '<button type="button" class="dr-row" data-chg="' + c.id + '"><div class="row-main"><div class="row-title">' + esc(correctionTitle(c)) + '</div>' +
+          '<div class="row-sub">' + esc(correctionState(c)) + '</div></div>' + CHEV_R + '</button>';
+      });
+      ((fix && fix.entries) || w.entries || []).forEach(function (e) {
         var sub = [fmtDate(fromIso(e.entryDate))];
         if (e.subcategoryName) sub.push(esc(e.subcategoryName));
         if (e.modality && MOD_BY_ID[e.modality]) sub.push(MOD_BY_ID[e.modality].label);
@@ -7291,7 +7318,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
      statement they agreed to, each week's answer with the hours they were shown, and what happened when.
      The packet is that PDF and the copy of the license in one ZIP file, put together on the device. */
   var SIGNOFF_STEPS = { sent: 'Request sent', resent: 'Request sent again', license_added: 'Copy of the license added', license_removed: 'Copy of the license removed', answered: 'Answered and signed',
-    withdrawn: 'Request withdrawn', expired: 'The link ran out', license_viewed: 'Copy of the license opened' };
+    withdrawn: 'Request withdrawn', expired: 'The link ran out', license_viewed: 'Copy of the license opened',
+    change_requested: 'Correction asked', change_withdrawn: 'Correction withdrawn', change_approved: 'Correction approved', change_declined: 'Correction declined', change_expired: 'A correction link ran out' };
   var SIGNOFF_BY = { you: 'The supervisee', supervisor: 'The supervisor, through the link', service: 'Praxis Plus' };
   /* December 10, 2026 at 3:42 PM (UTC-5): the time where the report is made, with how far that is from UTC */
   function stampTime(stamp) {
@@ -7348,6 +7376,22 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
           return [e.entryDate, e.categoryName, e.subcategoryName || '', more.join(' · '), hrs(e.minutes)];
         }));
     });
+
+    /* corrections asked after the weeks were signed: what was asked, why, and the answer */
+    var fixes = r.corrections || [];
+    if (fixes.length) {
+      k.section('Corrections after signing');
+      k.table([{ label: 'Asked', w: 86 }, { label: 'What', w: 170 }, { label: 'Reason', w: 128 }, { label: 'Answer', w: 120 }],
+        fixes.map(function (c) {
+          var f = c.before || c.proposed, what = correctionTitle(fromOutside(c)) + ': ' + sessionWords(f) + ', ' + fmtIso(f.entryDate);
+          changeRows(c).forEach(function (x) { what += '; ' + x.k.toLowerCase() + ' ' + x.from + ' to ' + x.to; });
+          return [fmtIso(c.requestedAt.slice(0, 10)), what, c.reason, correctionState(fromOutside(c))];
+        }));
+      var now = (r.weeks || []).filter(function (w) { return w.corrected; }).map(function (w) {
+        return 'The week of ' + weekLabel(w.weekStart) + ' was signed with ' + weekSize(w).replace(' · ', ', ') + ' and now comes to ' + plural(w.corrected.entryCount, 'entry') + ', ' + hrs(w.corrected.totalMinutes) + ' h.';
+      });
+      if (now.length) para(now.join(' ') + ' An approved correction was approved by the supervisor through a link sent to the same address, and the week stays signed.', 8.5, k.GRAY);
+    }
 
     if (r.events && r.events.length) {
       k.section('What happened');
@@ -7413,7 +7457,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
      the supervisee changes the entry in the usual form (or fills in the session that is missing), says
      why, and sends it; the supervisor sees the entry as it is and as asked, and approves or declines.
      The server makes an approved change and leaves the week as it was: signed stays signed. The phone
-     learns of the entry on the next sync. */
+     learns of the entry on the next sync.
+     A week that was signed by email is corrected the same way from this side. Its supervisor has no
+     account, so the request reaches them as a link and the answer comes back from there; those requests
+     are kept with the sign-off requests and read here in the same shape. */
   var CHGS_KEY = 'praxisplus.changes';
   var chgs = { list: [], seen: {} };
   try { var rawChgs = JSON.parse(localStorage.getItem(CHGS_KEY) || 'null'); if (rawChgs && Array.isArray(rawChgs.list)) chgs = { list: rawChgs.list, seen: rawChgs.seen || {} }; } catch (e) { /* nothing cached */ }
@@ -7424,7 +7471,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (!signedIn()) return Promise.resolve([]);
     return api('/v1/change-requests').then(function (r) {
       chgs.list = (r && r.requests) || [];
-      var keep = {}; chgs.list.forEach(function (x) { keep[x.id] = true; });
+      var keep = {}; allChanges().forEach(function (x) { keep[x.id] = true; });
       Object.keys(chgs.seen).forEach(function (id) { if (!keep[id]) delete chgs.seen[id]; });
       saveChgs(); return chgs.list;
     }, function () { return chgs.list; });
@@ -7435,10 +7482,29 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (at >= 0) chgs.list[at] = req; else chgs.list.unshift(req);
     saveChgs();
   }
-  function changeById(id) { return chgs.list.filter(function (r) { return r.id === id; })[0] || null; }
+  /* a correction asked of a supervisor who signed by email, in the shape of a request between connected people */
+  function fromOutside(c) {
+    return { id: c.id, outside: true, signoffId: c.signoffId, connectionId: null, kind: c.kind, entryId: c.entryId, weekStart: c.weekStart, status: c.status, reason: c.reason,
+      requestedAt: c.requestedAt, expiresAt: c.expiresAt, decidedAt: c.decidedAt, decisionNote: c.decisionNote, role: 'supervisee',
+      supervisor: { displayName: c.signerName }, supervisee: { displayName: state.name || '' }, before: c.before, proposed: c.proposed, weekStatus: 'signed' };
+  }
+  function allChanges() { return chgs.list.concat((so.changes || []).map(fromOutside)); }
+  function takeOutsideChange(c) {
+    if (!c) return;
+    var at = -1; so.changes.forEach(function (x, i) { if (x.id === c.id) at = i; });
+    if (at >= 0) so.changes[at] = c; else so.changes.unshift(c);
+    saveSignoffs();
+  }
+  /* the corrections asked about one signed week, in the order they were asked */
+  function signoffCorrections(signoffId, weekStart) {
+    return allChanges().filter(function (r) { return r.outside && r.signoffId === signoffId && r.weekStart === weekStart; })
+      .sort(function (a, b) { return a.requestedAt < b.requestedAt ? -1 : a.requestedAt > b.requestedAt ? 1 : 0; });
+  }
+  function changeById(id) { return allChanges().filter(function (r) { return r.id === id; })[0] || null; }
+  /* the request waiting on an entry: a change to it or, in a week signed by email, its removal */
   function pendingChangeFor(localEntryId) {
     var id = entryServerId(localEntryId); if (!id) return null;
-    return chgs.list.filter(function (r) { return r.status === 'pending' && r.kind === 'edit' && r.entryId === id; })[0] || null;
+    return allChanges().filter(function (r) { return r.status === 'pending' && r.kind !== 'add' && r.entryId === id; })[0] || null;
   }
   function pendingChangesIn(connId, ws) { return chgs.list.filter(function (r) { return r.status === 'pending' && r.connectionId === connId && r.weekStart === ws; }); }
   function changesWaitingOn(connId) { return chgs.list.filter(function (r) { return r.role === 'supervisor' && r.status === 'pending' && r.connectionId === connId; }); }
@@ -7449,7 +7515,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   /* what a request would change, field by field: as the entry reads now, and as asked */
   function changeRows(r) {
     var b = r.before, p = r.proposed, rows = [];
-    if (!b) return rows;
+    if (!b || !p) return rows;
     function row(k, differs, from, to) { if (differs) rows.push({ k: k, from: from, to: to }); }
     row('Date', b.entryDate !== p.entryDate, fmtIso(b.entryDate), fmtIso(p.entryDate));
     row('Type of hours', b.categoryId !== p.categoryId, b.categoryName, p.categoryName);
@@ -7462,6 +7528,16 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     return rows;
   }
   function changeFieldList(r) { return changeRows(r).map(function (x) { return x.k.toLowerCase(); }).join(', '); }
+  /* a correction in a line, and where it stands */
+  function correctionTitle(r) { return r.kind === 'add' ? 'Add a session' : r.kind === 'remove' ? 'Remove an entry' : 'Change ' + changeFieldList(r); }
+  function correctionState(r) {
+    var when = r.decidedAt ? ' ' + fmtIso(r.decidedAt.slice(0, 10)) : '';
+    if (r.status === 'approved') return 'Approved' + when;
+    if (r.status === 'declined') return 'Declined' + when + (r.decisionNote ? ': ' + r.decisionNote : '');
+    if (r.status === 'withdrawn') return 'Withdrawn';
+    if (r.status === 'expired') return 'Not answered in time';
+    return 'Asked ' + fmtIso(r.requestedAt.slice(0, 10)) + ', waiting for an answer';
+  }
   function changeSessionHtml(f) {
     var sub = ['<span>' + esc(fmtIso(f.entryDate)) + '</span>'];
     if (f.subcategoryName) sub.push('<span>' + esc(f.subcategoryName) + '</span>');
@@ -7483,31 +7559,39 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (c === 'settled') return 'That request has already been answered.';
     if (c === 'unknown_type' || c === 'unknown_subcategory' || c === 'unknown_site') return 'The server does not have that type, subcategory or site yet. Sync and send it again.';
     if (c === 'not_allowed_now') return 'That request cannot be made or answered now. Go back and open it again.';
+    if (c === 'week_not_signed') return 'That week is not signed by email, so the hours in it are changed directly.';
+    if (c === 'too_many_to_address') return 'Five corrections went to that address in the last day. Try again tomorrow.';
+    if (c === 'signoff_off') return 'Sign-off by email is not switched on, so this cannot be sent right now.';
     return apiMessage(err);
   }
 
   /* --- logbook side: the log form sends what it holds instead of saving it --- */
   /* what the form can ask for when its week is locked under a connection: a change to the entry in it, or
      the session added to it. null when the form saves as usual, or the week is out by email. */
+  /* a locked week can be asked about when a connected supervisor holds it, or when it was signed by email;
+     a week that is only out by email is taken back by withdrawing the request */
+  function askableLock(l) { return !!l && (!l.outside || (l.signed && so.enabled)); }
   function formChange() {
     if (!form) return null;
     var original = form.id ? state.entries.filter(function (x) { return x.id === form.id; })[0] : null;
     if (original) {
       var at = weekLockFor(original.sup, original.date);
-      return at && !at.outside ? { kind: 'edit', lock: at, entry: original } : null;
+      return askableLock(at) ? { kind: 'edit', lock: at, entry: original } : null;
     }
     if (form.id || !ISO_DATE_RE.test(form.date || '')) return null;
     if (form.extraDates.filter(function (d) { return ISO_DATE_RE.test(d); }).length) return null;
     var l = weekLockFor(form.sup, form.date);
-    return l && !l.outside ? { kind: 'add', lock: l } : null;
+    return askableLock(l) ? { kind: 'add', lock: l } : null;
   }
   $('logChangeSend').addEventListener('click', function () {
     var ask = formChange(); if (!ask) return;
-    var out = $('logChangeStatus'), btn = this, who = ask.lock.who, c = ask.lock.conn;
+    var out = $('logChangeStatus'), btn = this, who = ask.lock.who, byEmail = !!ask.lock.outside;
+    /* weeks under a connection start on its day; weeks on a card with no connection run Monday to Sunday */
+    var startDow = byEmail ? 1 : ask.lock.conn.weekStartDow;
     form.client = $('clientInput').value.trim(); form.note = $('noteInput').value.trim();
     form.minutes = Math.min(600, Math.max(1, Math.round(parseInt($('durMin').value, 10) || form.minutes)));
     if (!ISO_DATE_RE.test(form.date || '')) { out.textContent = 'Choose a date first.'; return; }
-    if (weekStartFor(form.date, c.weekStartDow) !== ask.lock.week.weekStart) { out.textContent = 'A change keeps the session inside its week, ' + weekLabelLong(ask.lock.week.weekStart) + '.'; return; }
+    if (weekStartFor(form.date, startDow) !== ask.lock.week.weekStart) { out.textContent = 'A change keeps the session inside its week, ' + weekLabelLong(ask.lock.week.weekStart) + '.'; return; }
     var reason = $('logChangeReason').value.trim();
     if (!reason) { out.textContent = 'Write why this is needed first.'; $('logChangeReason').focus(); return; }
     var catId = form.cat;
@@ -7519,19 +7603,28 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     btn.disabled = true; out.textContent = 'Sending…';
     /* the entry, and any type or site it names, has to be on the server before anyone can be asked about it */
     syncNow('change').catch(function () { /* the request below says what is wrong */ }).then(function () {
-      return api('/v1/change-requests', { method: 'POST', body: body });
+      return api(byEmail ? '/v1/signoffs/changes' : '/v1/change-requests', { method: 'POST', body: body });
     }).then(function (r) {
-      replaceChg(r && r.request); btn.disabled = false; out.textContent = '';
+      if (byEmail) takeOutsideChange(r && r.change); else replaceChg(r && r.request);
+      btn.disabled = false; out.textContent = '';
       closeSheet('sheet-log'); renderAll(); toast('Sent to ' + who + ' to approve');
     }, function (err) { btn.disabled = false; out.textContent = changeMessage(err); });
   });
   function withdrawChange(req, then) {
-    api('/v1/change-requests/' + req.id + '/withdraw', { method: 'POST', body: {} }).then(function (r) {
-      replaceChg(r && r.request); renderAll(); renderSides();
+    api((req.outside ? '/v1/signoffs/changes/' : '/v1/change-requests/') + req.id + '/withdraw', { method: 'POST', body: {} }).then(function (r) {
+      if (req.outside) takeOutsideChange(r && r.change); else replaceChg(r && r.request);
+      renderAll(); renderSides();
+      if (!$('sheet-signoff-one').hidden) renderSignoffOne();
       if (!$('sheet-log').hidden && form) renderForm();
       if (!$('sheet-week').hidden) renderWeekSheet();
       toast('Request withdrawn'); if (then) then();
     }, function (err) { toast(changeMessage(err)); });
+  }
+  function openRemovalRequest(entry, lock) {
+    dr.entry = entry; dr.conn = null; dr.outside = lock;
+    $('drWho').textContent = 'Ask ' + lock.who + ' to approve removing the ' + entryLabel(entry) + '. They signed its week by email, so they get a link and answer there.';
+    $('drReason').value = ''; $('drStatus').textContent = ''; $('drSend').disabled = false;
+    openSheet('sheet-delreq'); setTimeout(function () { $('drReason').focus(); }, 50);
   }
   $('logPendingChg').addEventListener('click', function (ev) {
     if (!ev.target.closest('#logWithdrawChg')) return;
@@ -7543,16 +7636,18 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   function changeNoticesHtml(after) {
     var html = '';
     function gap() { return after || html ? ' style="margin-top:10px"' : ''; }
-    chgs.list.filter(function (r) { return r.role === 'supervisee' && (r.status === 'approved' || r.status === 'declined') && !chgs.seen[r.id]; }).forEach(function (r) {
+    allChanges().filter(function (r) { return r.role === 'supervisee' && (r.status === 'approved' || r.status === 'declined' || r.status === 'expired') && !chgs.seen[r.id]; }).forEach(function (r) {
       var who = '<b>' + esc(personLabel(r.supervisor)) + '</b> ', ok = r.status === 'approved', text;
-      if (r.kind === 'add') text = (ok ? 'approved adding your ' : 'declined adding your ') + esc(sessionWords(r.proposed)) + ' session of ' + esc(fmtIso(r.proposed.entryDate));
+      if (r.status === 'expired') text = 'did not answer your request about the ' + esc(sessionWords(r.before || r.proposed)) + (r.kind === 'add' ? ' session of ' : ' entry of ') + esc(fmtIso((r.before || r.proposed).entryDate)) + ' in time. You can ask again';
+      else if (r.kind === 'add') text = (ok ? 'approved adding your ' : 'declined adding your ') + esc(sessionWords(r.proposed)) + ' session of ' + esc(fmtIso(r.proposed.entryDate));
+      else if (r.kind === 'remove') text = (ok ? 'approved removing your ' : 'declined removing your ') + esc(sessionWords(r.before)) + ' entry of ' + esc(fmtIso(r.before.entryDate));
       else text = (ok ? 'approved your change to the ' : 'declined your change to the ') + esc(sessionWords(r.before)) + ' entry of ' + esc(fmtIso(r.before.entryDate)) + ' (' + esc(changeFieldList(r)) + ')';
       html += '<div' + gap() + '>' + who + text + (r.decisionNote ? ': ' + esc(r.decisionNote) : '.') +
         '<div class="btns">' + (r.entryId ? '<button type="button" class="btn-sm" data-hist="' + r.entryId + '">History</button>' : '') + '<button type="button" class="btn-sm" data-dismiss-chg="' + r.id + '">Dismiss</button></div></div>';
     });
     /* a session waiting to be added has no entry to carry the mark, so it is said here */
     var byConn = {};
-    chgs.list.filter(function (r) { return r.role === 'supervisee' && r.status === 'pending' && r.kind === 'add'; }).forEach(function (r) { (byConn[r.connectionId] = byConn[r.connectionId] || []).push(r); });
+    allChanges().filter(function (r) { return r.role === 'supervisee' && r.status === 'pending' && r.kind === 'add'; }).forEach(function (r) { var k = r.connectionId || r.signoffId; (byConn[k] = byConn[k] || []).push(r); });
     Object.keys(byConn).forEach(function (id) {
       var list = byConn[id], r = list[0];
       html += '<div' + gap() + '>Waiting for <b>' + esc(personLabel(r.supervisor)) + '</b> to approve adding ' + (list.length === 1 ? 'your ' + esc(sessionWords(r.proposed)) + ' session of ' + esc(fmtIso(r.proposed.entryDate)) : list.length + ' sessions') + '.' +
@@ -7587,16 +7682,17 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   function openChangeFrom(ev) { var b = ev.target.closest('[data-chg]'); if (!b) return; var r = changeById(b.dataset.chg); if (r) openChangeReview(r); }
   $('svDetChanges').addEventListener('click', openChangeFrom);
   $('wdChanges').addEventListener('click', openChangeFrom);
+  $('sqWeeks').addEventListener('click', openChangeFrom);
 
   /* --- the request itself: the supervisor decides it; the supervisee reads it and can take it back --- */
   var cv = { req: null, arm: false, timer: null };
   function approveWords(r) { return r.kind === 'add' ? 'Add the session' : 'Approve the change'; }
   function openChangeReview(r) {
     cv.req = r; cv.arm = false; clearTimeout(cv.timer);
-    var sup = r.role === 'supervisor', pending = r.status === 'pending', add = r.kind === 'add';
+    var sup = r.role === 'supervisor', pending = r.status === 'pending', add = r.kind === 'add', remove = r.kind === 'remove';
     var name = sup ? personLabel(r.supervisee) : personLabel(r.supervisor);
     var open = r.weekStatus !== 'signed' && r.weekStatus !== 'submitted';
-    var html = '<p class="label">' + (sup ? esc(name) + (add ? ' asks to add this session' : ' asks to change this entry') : 'You asked ' + esc(name) + (add ? ' to add this session' : ' to change this entry')) + '</p>';
+    var html = '<p class="label">' + (sup ? esc(name) + (add ? ' asks to add this session' : ' asks to change this entry') : 'You asked ' + esc(name) + (add ? ' to add this session' : remove ? ' to remove this entry' : ' to change this entry')) + '</p>';
     html += changeSessionHtml(add ? r.proposed : r.before);
     html += changeRows(r).map(function (x) {
       return '<div class="chg-row"><div class="k">' + x.k + '</div><div class="v"><span class="was">' + esc(x.from) + '</span><span class="to">to</span><span class="now">' + esc(x.to) + '</span></div></div>';
@@ -7609,9 +7705,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     }
     if (!pending) {
       var when = r.decidedAt ? ' on ' + esc(fmtIso(r.decidedAt.slice(0, 10))) : '';
-      html += '<p class="notice" style="margin-top:10px">' + (r.status === 'approved' ? 'Approved' + when : r.status === 'declined' ? 'Declined' + when : 'Withdrawn') + (r.decisionNote ? ': ' + esc(r.decisionNote) : '.') + '</p>';
+      html += '<p class="notice" style="margin-top:10px">' + (r.status === 'approved' ? 'Approved' + when : r.status === 'declined' ? 'Declined' + when : r.status === 'expired' ? 'Not answered in time. You can ask again' : 'Withdrawn') + (r.decisionNote ? ': ' + esc(r.decisionNote) : '.') + '</p>';
     } else if (!sup) {
-      html += '<p class="notice" style="margin-top:10px">Waiting for ' + esc(name) + ' to answer. ' + (add ? 'The session is not in your logbook until they approve.' : 'The entry stays as it is until they approve.') + '</p>';
+      html += '<p class="notice" style="margin-top:10px">Waiting for ' + esc(name) + ' to answer' + (r.outside ? ' through the link sent to their email, which works until ' + esc(fmtIso(r.expiresAt.slice(0, 10))) + '. ' : '. ') +
+        (add ? 'The session is not in your logbook until they approve.' : 'The entry stays as it is until they approve.') + '</p>';
     }
     html += '<p class="fine" style="margin-top:10px">Asked ' + esc(fmtIso(r.requestedAt.slice(0, 10))) + ', for the week of ' + esc(weekLabel(r.weekStart)) + '.' + (r.entryId ? ' <button type="button" class="link-btn" data-hist="' + r.entryId + '" style="min-height:0">Entry history</button>' : '') + '</p>';
     $('cvBody').innerHTML = html;
