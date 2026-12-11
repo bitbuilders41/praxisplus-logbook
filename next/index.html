@@ -387,6 +387,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .switch input:focus-visible + .sw-ctl{outline:2px solid var(--brand-2);outline-offset:2px}
 .switch .sw-state{font-size:12.5px;color:var(--ink-2);margin-left:auto;min-width:0}
 
+/* the note under Create account, for someone who already has one */
+.acct-note{margin-top:22px;padding:14px 16px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.acct-note b{display:block;font-size:15px;margin-bottom:6px}
+.acct-note p{margin:0 0 10px;font-size:13.5px;line-height:1.45;color:var(--ink-2)}
+.acct-note .secondary{margin-top:2px}
+
 /* Color scheme picker */
 .swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:8px 4px;padding:6px 0 10px}
 .swatch{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;font-size:10.5px;letter-spacing:-.01em;color:var(--ink-2);padding:4px 0;border-radius:8px}
@@ -884,8 +890,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   <div class="lane b">
   <section class="panel">
     <div class="panel-head"><h2>Display</h2></div>
-    <div class="switch" role="group" aria-label="Color scheme" style="min-height:40px"><span>Color scheme</span><span class="panel-num" id="paletteName"></span></div>
-    <div class="swatches" id="paletteSeg" role="radiogroup" aria-label="Color scheme"></div>
+    <div class="switch" role="group" aria-label="Color scheme" style="min-height:40px"><span>Color scheme</span><span class="panel-num palette-name" id="paletteName"></span></div>
+    <div class="swatches palette-seg" id="paletteSeg" role="radiogroup" aria-label="Color scheme"></div>
     <div class="switch" role="group" aria-label="Chart style" style="min-height:48px;border-top:1px solid var(--line)">
       <span>Chart style</span>
       <div class="seg" id="chartSeg2">
@@ -983,6 +989,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <div class="list"><button class="list-row" id="svOpenSites">Your sites<small id="svSitesSummary"></small></button></div>
     <p class="fine">The places where supervisees work with you. You pick from this list when you connect with a supervisee, and each hour they log under you carries the site.</p>
   </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Display</h2></div>
+    <div class="switch" role="group" aria-label="Color scheme" style="min-height:40px"><span>Color scheme</span><span class="panel-num palette-name" id="svPaletteName"></span></div>
+    <div class="swatches palette-seg" id="svPaletteSeg" role="radiogroup" aria-label="Color scheme"></div>
+    <p class="fine">The scheme is used on every side of the app and for the headings of the PDF reports.</p>
+  </section>
   </div>
   <div class="lane c">
   <section class="panel">
@@ -1024,6 +1036,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <div class="panel-head"><h2>Certificates</h2></div>
     <div class="list"><button class="list-row" id="ceOpenDocs">Documents<small id="ceDocsSummary"></small></button></div>
     <p class="fine">A certificate added to a course is kept under Documents, with anything else you keep there, such as a copy of your license. Reminders before a valid-until date are set on that page.</p>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Display</h2></div>
+    <div class="switch" role="group" aria-label="Color scheme" style="min-height:40px"><span>Color scheme</span><span class="panel-num palette-name" id="cePaletteName"></span></div>
+    <div class="swatches palette-seg" id="cePaletteSeg" role="radiogroup" aria-label="Color scheme"></div>
+    <p class="fine">The scheme is used on every side of the app and for the headings of the PDF reports.</p>
   </section>
   </div>
   <div class="lane c">
@@ -1299,6 +1317,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       </div>
       <p class="fine">At least 10 characters with upper and lower case letters and a number. We will email you a code to confirm the address.</p>
       <button class="primary" id="crSubmit">Create account</button>
+      <div class="acct-note" id="crHave">
+        <b>Already have an account?</b>
+        <p>You do not need a second one. One account holds your logbook, your supervising and your continuing education. A second account would keep them apart, each under its own sign-in. Sign in, then add what is missing under Settings.</p>
+        <p>Invited at a different email address? Sign in and add that address under Account, Email addresses. The invitation then comes to your account.</p>
+        <button class="secondary" id="crGoSignIn">Sign in instead</button>
+      </div>
     </div>
     <div class="acct-pane" id="acct-confirm" hidden>
       <p class="fine">We emailed a code to <b id="confirmWho"></b>. Enter it here to confirm your address. Check the junk folder if it does not arrive within a minute.</p>
@@ -2516,12 +2540,18 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     renderTargets();
   }
   function applyPalette() { document.documentElement.setAttribute('data-palette', state.palette || 'pine'); }
+  /* the same picker sits in the Settings page of each side; one scheme for the whole app */
   function renderPalettes() {
-    $('paletteSeg').innerHTML = THEMES.map(function (t) {
+    var html = THEMES.map(function (t) {
       var on = (state.palette || 'pine') === t.id;
       return '<button type="button" class="swatch" role="radio" data-palette="' + t.id + '" aria-checked="' + on + '" aria-pressed="' + on + '" aria-label="' + t.name + '"><i style="--sw1:' + t.a + ';--sw2:' + t.b + '"></i><span>' + t.name + '</span></button>';
-    }).join('');
-    $('paletteName').textContent = (THEME_BY_ID[state.palette] || THEMES[0]).name;
+    }).join(''), name = (THEME_BY_ID[state.palette] || THEMES[0]).name;
+    document.querySelectorAll('.palette-seg').forEach(function (el) { el.innerHTML = html; });
+    document.querySelectorAll('.palette-name').forEach(function (el) { el.textContent = name; });
+  }
+  function pickPalette(ev) {
+    var b = ev.target.closest('[data-palette]'); if (!b || !THEME_BY_ID[b.dataset.palette] || b.dataset.palette === state.palette) return;
+    state.palette = b.dataset.palette; saveState(); applyPalette(); renderPalettes();
   }
 
   function renderAll(flashId) {
@@ -2597,7 +2627,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   document.querySelectorAll('#spanSeg button').forEach(function (b) { b.addEventListener('click', function () { dashPeriod = b.dataset.period === 'month' ? 'month' : 'week'; try { localStorage.setItem(PERIOD_KEY, dashPeriod); } catch (e) { /* storage unavailable */ } renderWeek(); }); });
   document.querySelectorAll('#stepSeg button').forEach(function (b) { b.addEventListener('click', function () { state.step = +b.dataset.step; saveState(); renderSettings(); }); });
   document.querySelectorAll('#supSeg button, #supSeg2 button').forEach(function (b) { b.addEventListener('click', function () { state.supWeeks = b.dataset.span === 'term' ? 'term' : +b.dataset.span; saveState(); if (!$('view-progress').hidden) renderProgress(); else renderSettings(); }); });
-  $('paletteSeg').addEventListener('click', function (ev) { var b = ev.target.closest('[data-palette]'); if (!b || !THEME_BY_ID[b.dataset.palette]) return; state.palette = b.dataset.palette; saveState(); applyPalette(); renderPalettes(); });
+  document.querySelectorAll('.palette-seg').forEach(function (el) { el.addEventListener('click', pickPalette); });
 
   /* entries interactions */
   $('entryFilters').addEventListener('click', function (ev) { var b = ev.target.closest('[data-f]'); if (!b) return; filterCat = b.dataset.f; renderFilters(); renderLedger(); });
@@ -3850,10 +3880,17 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
 
   /* an account without a logbook still syncs its sites: a supervisor's list of places has to be on the
-     server for a connection to name them. Everything else waits for a logbook. */
+     server for a connection to name them. Its display settings go too, so the color scheme follows the
+     login to another phone. Everything else waits for a logbook. */
   function syncTables() {
     var has = (sync.me && sync.me.profiles && sync.me.profiles.supervisee) || sync.wantLogbook || localHasLogbook();
-    return has ? null : { sites: true };
+    return has ? null : { sites: true, user_settings: true };
+  }
+  /* a login with no logbook has no settings row until it changes something worth keeping; the row is
+     made here, after a pull has shown that the account has none */
+  function ensureSettingsRow() {
+    if (sync.ids.settings || !syncTables()) return;
+    if ((state.palette || 'pine') !== 'pine') sync.ids.settings = uid();
   }
 
   /* the logbook as the server should see it: { uuid: { table, data, deleted } } */
@@ -4086,7 +4123,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     return syncing;
   }
   function runSync(reason) {
-    var first = !sync.cursor && !sync.userId, mode = 'server', changed = false, logbook = true, switched = false;
+    var first = !sync.cursor && !sync.userId, mode = 'server', changed = false, logbook = true, switched = false, again = false;
     return api('/v1/me').then(function (me) {
       if (sync.userId && sync.userId !== me.user.id) {
         /* a different account on this phone (or the same login after the server's data was cleared):
@@ -4123,6 +4160,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     }).then(function () {
       return pullAll(mode).then(function (n) { if (n) changed = true; });
     }).then(function () {
+      ensureSettingsRow();
       var changes = pendingChanges();
       if (!changes.length) return;
       var batches = []; for (var i = 0; i < changes.length; i += 200) batches.push(changes.slice(i, i + 200));
@@ -4136,6 +4174,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
               else if (o.status === 'conflict' && o.row) { if (applyRow(ch.table, o.row, 'server')) changed = true; }
               else if (o.status === 'rejected') {
                 sync.rejected[o.id] = snapKey(ch.data, ch.deleted); sync.lastRejected = (ch.table.replace(/_/g, ' ') + ': ' + (o.reason || 'not accepted')).slice(0, 140);
+                /* another phone made the settings row first: forget ours and read the account's again from the start */
+                if (ch.table === 'user_settings' && sync.ids.settings === o.id && !sync.snapshot[o.id] && /one row per user/.test(o.reason || '')) { delete sync.ids.settings; delete sync.rejected[o.id]; sync.lastRejected = ''; again = true; }
                 /* the server kept its copy; the phone goes back to what the server last acknowledged so the two agree */
                 var snap = sync.snapshot[o.id];
                 if (snap) {
@@ -4157,7 +4197,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     }).then(function () {
       finishApply();
       if (autoMirrorSites()) changed = true;
-      if (changed) { saveQuiet(); renderAll(); } else renderSides();
+      if (changed) { saveQuiet(); applyPalette(); renderAll(); } else renderSides();
+      if (again) { sync.cursor = 0; scheduleSync(300); }
       saveSync();
       /* a phone that was just cleared for a different account goes to setup, like a new one */
       if (switched && needsSetup()) { closeSheet(); openSetup(); }
@@ -4209,6 +4250,13 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   function busy(btn, on) { btn.disabled = on; btn.dataset.label = btn.dataset.label || btn.textContent; btn.textContent = on ? 'One moment…' : btn.dataset.label; }
   function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
 
+  /* someone who already has an account is sent to it; the other sides are added there, not under a second sign-in */
+  var ADD_UNDER_SETTINGS = 'A logbook, supervising or continuing education is added to it under Settings.';
+  $('crGoSignIn').addEventListener('click', function () {
+    var email = $('crEmail').value.trim().toLowerCase();
+    showAccount('signin', 'Sign in to the account you have. ' + ADD_UNDER_SETTINGS);
+    if (validEmail(email)) $('siEmail').value = email;
+  });
   $('acctGoCreate').addEventListener('click', function () { showAccount('create'); });
   $('acctGoSignIn').addEventListener('click', function () { showAccount('signin'); });
   $('acctBack').addEventListener('click', function () { showAccount(acct.mode === 'reset' ? 'forgot' : acct.mode === 'confirm' ? 'create' : 'welcome'); });
@@ -4239,7 +4287,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       busy(btn, false); $('crPassword').value = ''; $('crPassword2').value = '';
       if (r.UserConfirmed) return auth.signIn(email, pw).then(afterSignIn);
       showAccount('confirm');
-    }, function (err) { busy(btn, false); if (err.code === 'UsernameExistsException') { showAccount('signin', authMessage(err)); $('siEmail').value = email; return; } acctError(err); });
+    }, function (err) { busy(btn, false); if (err.code === 'UsernameExistsException') { showAccount('signin', 'An account with this email already exists, so a second one was not made. Sign in to it here. ' + ADD_UNDER_SETTINGS); $('siEmail').value = email; return; } acctError(err); });
   });
   $('cfSubmit').addEventListener('click', function () {
     var code = $('cfCode').value.trim(), btn = this;
@@ -4799,6 +4847,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('svSyncStatus').textContent = st.text; $('svSyncStatus').classList.toggle('err', !!st.error);
     $('svGoLogbookSub').textContent = accountProfiles().supervisee ? 'Your own hours' : 'Set up your own logbook';
     $('svGoCeSub').textContent = ceRowText();
+    renderPalettes();
     $('svSitesSummary').textContent = sitesSummary();
     $('svNotifSummary').textContent = notifSummary('sv');
   }
@@ -6899,6 +6948,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('ceAcctEmail').textContent = session ? session.email : '';
     $('ceGoLogbookSub').textContent = p.supervisee ? 'Your own hours' : 'Set up your own logbook';
     $('ceGoSupervisingSub').textContent = p.supervisor ? 'Your supervisees and requests' : 'Set up a supervisor profile';
+    renderPalettes();
   }
   $('ceName').addEventListener('change', function () { state.name = this.value.trim().slice(0, 60); saveState(); renderHeader(); toast('Name saved'); });
   $('ceGoLogbook').addEventListener('click', function () { if (accountProfiles().supervisee) go('dashboard'); else openSetup({ side: 'logbook' }); });
