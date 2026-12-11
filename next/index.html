@@ -387,6 +387,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .switch input:focus-visible + .sw-ctl{outline:2px solid var(--brand-2);outline-offset:2px}
 .switch .sw-state{font-size:12.5px;color:var(--ink-2);margin-left:auto;min-width:0}
 
+/* the way to deleting the account: there, and quiet */
+.danger-link{color:var(--danger);margin-top:18px}
+
 /* a plain list of what the full export holds */
 .plain-list{margin:8px 0 4px;padding-left:20px;font-size:14px;line-height:1.5;color:var(--ink)}
 .plain-list li{margin:2px 0}
@@ -1818,7 +1821,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <p class="fine" id="coRemOff" hidden style="margin-top:8px"></p>
     </section>
     <section class="panel" id="coEndPanel">
-      <div class="panel-head"><h2>End this connection</h2></div>
+      <div class="panel-head"><h2 id="coEndTitle">End this connection</h2></div>
       <p class="fine" id="coEndText"></p>
       <button class="danger" id="coEnd" style="margin-top:10px">End connection</button>
       <div class="confirm stop" id="coEndConfirm" hidden>
@@ -1827,6 +1830,48 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       </div>
     </section>
     <p class="fine" id="coStatus" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-delete" hidden role="dialog" aria-modal="true" aria-labelledby="dlTitle">
+  <div class="sheet-top wrap"><button class="link" id="dlBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 id="dlTitle">Delete my account</h2><span></span></div>
+  <div class="sheet-body wrap">
+    <section class="panel">
+      <div class="panel-head"><h2>What happens</h2></div>
+      <ul class="plain-list">
+        <li>You are signed out now, on every device, and the account is closed.</li>
+        <li>For 30 days you can change your mind: sign in again and choose Keep my account. Everything is still there until then.</li>
+        <li>After 30 days the account is erased for good: <span id="dlWhat"></span>. It cannot be brought back.</li>
+      </ul>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>What stays</h2></div>
+      <p class="fine" id="dlStays"></p>
+    </section>
+    <section class="panel">
+      <div class="list"><button class="list-row" id="dlExport">Download everything first<small>A copy of your whole record</small></button></div>
+    </section>
+    <button class="danger" id="dlAsk">Delete my account</button>
+    <div class="confirm stop" id="dlConfirm" hidden>
+      <p id="dlQuestion"></p>
+      <div class="btns"><button type="button" class="btn-sm stop" id="dlYes">Yes, delete it</button><button type="button" class="btn-sm" id="dlNo">Keep my account</button></div>
+    </div>
+    <p class="fine" id="dlStatus" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<!-- an account that is set to be erased: nothing else opens until it is kept or left -->
+<div class="sheet" id="sheet-closing" hidden role="dialog" aria-modal="true" aria-labelledby="clTitle">
+  <div class="sheet-top wrap"><span></span><h2 id="clTitle">Account closing</h2><span></span></div>
+  <div class="sheet-body wrap">
+    <section class="panel">
+      <p id="clText"></p>
+      <p class="fine" style="margin-top:8px">Until that day everything is still in the account. Keeping it puts things back as they were.</p>
+    </section>
+    <button class="primary" id="clKeep">Keep my account</button>
+    <button class="secondary" id="clExport" style="margin-top:8px">Download everything</button>
+    <button class="secondary" id="clLeave" style="margin-top:8px">Sign out</button>
+    <p class="fine" id="clStatus" role="status" aria-live="polite"></p>
   </div>
 </div>
 
@@ -2121,6 +2166,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     </div>
     <p class="fine">Signing out leaves everything in your account. Sign in again on this or any other device to pick up where you left off.</p>
     <p class="fine" id="meStatus" role="status" aria-live="polite"></p>
+    <button class="link-btn danger-link" id="meDelete">Delete my account</button>
   </div>
 </div>
 
@@ -2742,7 +2788,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $(id).hidden = true; $(id).style.zIndex = ''; sheetStack = sheetStack.filter(function (s) { return s !== id; });
     if (!sheetStack.length) document.body.style.overflow = '';
   }
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && sheetStack.length && sheetStack[sheetStack.length - 1] !== 'sheet-account') closeSheet(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && sheetStack.length && ['sheet-account', 'sheet-closing'].indexOf(sheetStack[sheetStack.length - 1]) < 0) closeSheet(); });
 
   /* ---------- log / edit form ---------- */
   var form = null;
@@ -2825,7 +2871,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     /* under a connection the supervisor approves a deletion in the app; in a week signed by email, through a link */
     var removable = !!ask && ask.kind === 'edit' && !!ask.lock.outside;
     $('logDelete').hidden = !original || !!pending || !!waiting || !!covering || removable;
-    $('logRequestDelete').hidden = !original || !!pending || !!waiting || !(covering || removable);
+    $('logRequestDelete').hidden = !original || !!pending || !!waiting || !(covering || removable) || !!(covering && covering.supervisor && covering.supervisor.accountDeleted);
     $('logRequestDelete').disabled = false;
   }
   /* the site comes from the supervisor card: one site, set without asking; several, a choice; none, no site */
@@ -3264,6 +3310,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         var left = weekAttention(ec);
         connLine += '<div class="sc-conn"><span class="pill muted">Ended ' + esc(fmtIso(ec.endedOn)) + '</span><span>' + (left ? plural(left, 'week') + ' still to finish with ' : 'Weeks waiting on ') + esc(personLabel(ec.supervisor)) + '</span>' +
           '<button type="button" class="btn-sm" data-weeks="' + ec.id + '">Earlier weekly logs</button></div>';
+      });
+      goneConnsForCard(s).forEach(function (gc) {
+        connLine += '<div class="sc-conn"><span class="pill muted">Account deleted</span><span>' + esc(personLabel(gc.supervisor)) + ' deleted their account. The weeks they signed stay signed.</span>' +
+          '<button type="button" class="btn-sm" data-weeks="' + gc.id + '">Signed weeks</button><button type="button" class="btn-sm" data-conn="' + gc.id + '">Connection</button></div>';
       });
       var siteNames = (s.sites || []).filter(function (id) { return site(id); }).map(function (id) { return esc(siteDisplayName(site(id))); });
       var siteLine = '<div class="sc-sites">' + (siteNames.length ? 'Sites: ' + siteNames.join(', ') : 'No site set') + '</div>';
@@ -3911,7 +3961,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       if (r.status === 401 && !opts.retried) return auth.refresh().then(function () { return api(path, { method: opts.method, body: opts.body, retried: true }); });
       return r.text().then(function (t) {
         var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { /* not json */ }
-        if (!r.ok) { var err = new Error((j && j.error && j.error.message) || ('Server error ' + r.status)); err.status = r.status; err.code = j && j.error && j.error.code; throw err; }
+        if (!r.ok) { var err = new Error((j && j.error && j.error.message) || ('Server error ' + r.status)); err.status = r.status; err.code = j && j.error && j.error.code; err.details = j && j.error && j.error.details; throw err; }
         return j;
       });
     });
@@ -4205,6 +4255,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       sync.lastError = err.code === 'SignedOut' ? 'Signed out' : (navigator.onLine === false ? 'Waiting for a connection' : (err.status ? 'Server problem (' + err.status + ')' : 'Could not reach the server'));
       saveSync(); notifySync();
       if (err.code === 'SignedOut') showAccount('signin', 'Your session ended. Sign in again to keep syncing.');
+      /* asked for on another device while this one was open */
+      if (err.code === 'account_closing') { sync.lastError = ''; showClosing(err.details || null); }
+      if (err.code === 'AccountClosing') sync.lastError = '';
       throw err;
     });
     return syncing;
@@ -4217,6 +4270,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
            what the phone holds belongs to someone else, so start clean */
         state = freshState(); saveQuiet(); resetSync(); conns = []; saveConns(); weeksByConn = {}; saveWeeks(); clearDeletions(); clearChanges(); clearNotifications(); em.list = []; clearDocuments(); clearCe(); clearSignoffs(); first = true; switched = true; changed = true;
       }
+      /* an account that is set to be erased syncs nothing: its owner keeps it or leaves */
+      if (me.user.closing) { showClosing(me.user.closing); var shut = new Error('account closing'); shut.code = 'AccountClosing'; throw shut; }
       sync.userId = me.user.id;
       sync.me = { profiles: me.profiles || { supervisee: !me.needsBootstrap, supervisor: false }, supervisorProfile: me.supervisorProfile || null, signedByEmail: me.signedByEmail || null, counts: me.connections || null };
       /* display name lives on the user record, not in the sync tables; three-way merge against what we last saw */
@@ -4413,6 +4468,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     return syncNow('signin').then(function () { enterApp(); }, function (err) {
       /* the account is good even if the server is not reachable right now; the logbook syncs later */
       if (err.code === 'SignedOut') return;
+      /* the page that says the account is closing is already up; the app stays behind it */
+      if (err.code === 'AccountClosing') { closeSheet('sheet-account'); return; }
       enterApp(); toast('Signed in. Sync will finish when the server is reachable.');
     });
   }
@@ -4508,6 +4565,11 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   function endedConnsForCard(s) {
     var u = sync.ids.sup[s.id]; if (!u) return [];
     return conns.filter(function (c) { return c.role === 'supervisee' && c.status === 'ended' && c.supervisorRecordId === u && unfinished(c); });
+  }
+  /* a supervisor on this card who has since deleted their account: the weeks they signed are still here to read */
+  function goneConnsForCard(s) {
+    var u = sync.ids.sup[s.id]; if (!u) return [];
+    return conns.filter(function (c) { return c.role === 'supervisee' && c.status === 'ended' && c.supervisorRecordId === u && c.supervisor && c.supervisor.accountDeleted && !unfinished(c); });
   }
   function accountProfiles() {
     var p = sync.me && sync.me.profiles;
@@ -4890,6 +4952,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     if (licenseCopyText(c)) rows.push([sup ? 'Your license copy, as they see it' : 'License copy', licenseCopyText(c)]);
     rows.push(['Hours shared from', c.startedOn ? fmtIso(c.startedOn) : 'The first entry']);
     if (c.endedOn) rows.push(['Ended on', fmtIso(c.endedOn)]);
+    if (who.accountDeleted) rows.push(['Their account', 'Deleted']);
     rows.push(['Week starts on', WEEKDAYS[c.weekStartDow] || 'Monday']);
     rows.push(['Standing', c.standing === 'secondary' ? 'Secondary supervisor' : 'Primary supervisor']);
     rows.push(['Type', c.connectionType === 'group' ? 'Group' : 'Individual']);
@@ -4901,12 +4964,18 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     renderConnReminders(c);
     $('coEndPanel').hidden = !accepted(c);
     $('coEnd').hidden = !live || co.ask; $('coEndConfirm').hidden = !(live && co.ask);
+    $('coEndTitle').textContent = live ? 'End this connection' : who.accountDeleted ? 'Their account was deleted' : 'This connection has ended';
     $('coEndText').textContent = live
       ? (sup
         ? 'Ending stops the sharing from tomorrow: hours ' + name + ' logs with a later date are not shared with you. You keep your view of the hours up to today, and those weeks can still be submitted and signed.'
         : 'Ending stops the sharing from tomorrow: hours you log with a later date are not shared with ' + name + '. The hours up to today stay with them, and those weeks can still be submitted and signed.')
-      : 'This connection ended on ' + (c.endedOn ? fmtIso(c.endedOn) : 'an earlier date') + '. The hours up to that date stay as they are, and those weeks can still be submitted and signed. ' +
-        (sup ? 'To work together again, send a new invitation.' : 'To work together again, use Connect by email on the supervisor card.');
+      : who.accountDeleted
+        /* the other person deleted their account: what was signed is all that is left under this connection */
+        ? (sup
+          ? name + ' deleted their account. The weeks you signed for them stay in your records as they were signed.'
+          : name + ' deleted their account. The weeks they signed stay signed, as they were. Hours they had not signed are no longer under this connection, so you can change them or have them signed another way.')
+        : 'This connection ended on ' + (c.endedOn ? fmtIso(c.endedOn) : 'an earlier date') + '. The hours up to that date stay as they are, and those weeks can still be submitted and signed. ' +
+          (sup ? 'To work together again, send a new invitation.' : 'To work together again, use Connect by email on the supervisor card.');
     $('coEndAsk').innerHTML = 'End the connection with <b>' + esc(name) + '</b> as of today?';
     $('coEndYes').disabled = co.busy; $('coEndNo').disabled = co.busy;
   }
@@ -5001,6 +5070,11 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var list = conns.filter(function (c) {
       if (c.role !== 'supervisee' || !accepted(c) || c.supervisorRecordId !== u) return false;
       if (c.startedOn && dateIso < c.startedOn) return false;
+      /* a supervisor who deleted their account holds only the weeks they signed */
+      if (c.supervisor && c.supervisor.accountDeleted) {
+        var signedWs = weekStartFor(dateIso, c.weekStartDow);
+        if (!weeksOf(c.id).some(function (w) { return w.weekStart === signedWs && w.status === 'signed'; })) return false;
+      }
       return c.status === 'active' ? (!c.endedOn || dateIso <= c.endedOn) : (!!c.endedOn && dateIso <= c.endedOn);
     });
     function rank(c) {
@@ -5041,6 +5115,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   /* how a locked week is put into words: with a connected supervisor, out by email, or signed by email */
   function lockWords(l) {
+    /* signed by a supervisor who has since deleted their account: nobody is left to approve a change */
+    if (!l.outside && l.gone) return { state: 'was signed by ' + esc(l.who) + ', whose account has since been deleted,', entry: 'It stays as it was signed.', date: '.' };
     if (!l.outside) {
       var signed = l.week && l.week.status === 'signed';
       return { state: signed ? 'was signed by ' + esc(l.who) : 'is with ' + esc(l.who) + ' for sign-off',
@@ -5066,7 +5142,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var ws = weekStartFor(dateIso, c.weekStartDow);
     var w = weeksOf(c.id).filter(function (x) { return x.weekStart === ws; })[0];
     if (!w || (w.status !== 'submitted' && w.status !== 'signed')) return null;
-    return { conn: c, week: w, who: personLabel(c.supervisor), label: weekLabel(ws) };
+    return { conn: c, week: w, who: personLabel(c.supervisor), label: weekLabel(ws), gone: !!(c.supervisor && c.supervisor.accountDeleted) };
   }
   /* how many weeks of a connection need the person's attention, in their own role */
   function weekAttention(c) {
@@ -5235,7 +5311,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     }
     renderWeekChanges(c, summary.weekStart);
     /* actions by role and status; a connection that has ended still takes the weeks inside its period */
-    var live = accepted(c);
+    /* nothing more is sent, signed or reopened once the other person has deleted their account */
+    var live = accepted(c) && !(role === 'supervisor' ? c.supervisee : c.supervisor).accountDeleted;
     var canSubmit = role === 'supervisee' && live && summary.closed && (summary.status === 'open' || summary.status === 'returned' || summary.status === 'reopened');
     var canSign = role === 'supervisor' && live && summary.status === 'submitted';
     var canReopen = role === 'supervisor' && live && summary.status === 'signed' && s && s.signedName !== null;
@@ -7710,7 +7787,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
      the session added to it. null when the form saves as usual, or the week is out by email. */
   /* a locked week can be asked about when a connected supervisor holds it, or when it was signed by email;
      a week that is only out by email is taken back by withdrawing the request */
-  function askableLock(l) { return !!l && (!l.outside || (l.signed && so.enabled)); }
+  function askableLock(l) { return !!l && !l.gone && (!l.outside || (l.signed && so.enabled)); }
   function formChange() {
     if (!form) return null;
     var original = form.id ? state.entries.filter(function (x) { return x.id === form.id; })[0] : null;
@@ -8228,6 +8305,77 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   $('meExport').addEventListener('click', openExport);
   $('exBack').addEventListener('click', function () { closeSheet('sheet-export'); });
   $('exGo').addEventListener('click', runExport);
+
+  /* ---------- deleting the account ----------
+     Asked from the Account sheet. The person is signed out on every device at once, and thirty days later the
+     server erases the account for good. Until then, signing in again shows one page: keep the account,
+     take a copy of it, or sign out. */
+  var ERASE_DAYS = 30;
+  var del = { ask: false, busy: false };
+  function deletionParts() {
+    var p = accountProfiles(), parts = [];
+    if (p.supervisee) parts.push('your logbook');
+    if (p.supervisor) parts.push('your supervisor profile and your sites');
+    if (p.ce) parts.push('your courses');
+    parts.push('your documents and their files', 'your settings', 'your email addresses');
+    return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0];
+  }
+  function deletionStays() {
+    var p = accountProfiles(), lines = [];
+    if (p.supervisee) lines.push('A week a supervisor signed for you stays in that supervisor’s records, as it was signed and with your name.');
+    if (p.supervisor) lines.push('A signature you gave as a supervisor stays on the weeks you signed, with your name and license details as they were recorded, and your supervisees keep their weekly logs.');
+    return lines.length ? lines.join(' ') : 'Nothing of yours stays.';
+  }
+  function openDelete() {
+    del = { ask: false, busy: false };
+    $('dlWhat').textContent = deletionParts(); $('dlStays').textContent = deletionStays(); $('dlStatus').textContent = '';
+    renderDelete(); openSheet('sheet-delete');
+  }
+  function renderDelete() {
+    $('dlAsk').hidden = del.ask; $('dlConfirm').hidden = !del.ask;
+    $('dlQuestion').innerHTML = 'Delete the account of <b>' + esc(session ? session.email : '') + '</b>? You are signed out now, and the account is erased on <b>' + esc(fmtDateLong(addDays(todayDate(), ERASE_DAYS))) + '</b>.';
+    $('dlYes').disabled = del.busy; $('dlNo').disabled = del.busy;
+  }
+  function eraseDayWords(closing) { return closing && closing.eraseAfter ? fmtDateLong(new Date(closing.eraseAfter)) : 'the day you were told'; }
+  $('meDelete').addEventListener('click', openDelete);
+  $('dlBack').addEventListener('click', function () { closeSheet('sheet-delete'); });
+  $('dlExport').addEventListener('click', openExport);
+  $('dlAsk').addEventListener('click', function () { del.ask = true; $('dlStatus').textContent = ''; renderDelete(); });
+  $('dlNo').addEventListener('click', function () { del.ask = false; renderDelete(); });
+  $('dlYes').addEventListener('click', function () {
+    if (del.busy) return;
+    del.busy = true; $('dlStatus').textContent = 'One moment…'; renderDelete();
+    api('/v1/account/delete', { method: 'POST', body: {} }).then(function (r) {
+      del.busy = false;
+      var day = eraseDayWords(r.deletion);
+      closeSheet('sheet-delete'); closeSheet('sheet-me');
+      finishSignOut();
+      showAccount('signin', 'Your account is set to be erased on ' + day + '. You are signed out on every device. To keep the account, sign in before that day and choose Keep my account.');
+    }, function (err) { del.busy = false; del.ask = false; $('dlStatus').textContent = apiMessage(err); renderDelete(); });
+  });
+
+  /* the page a closing account gets after signing in */
+  var cls = { busy: false };
+  function showClosing(closing) {
+    $('clText').innerHTML = 'You asked for this account to be deleted. It is set to be erased on <b>' + esc(eraseDayWords(closing)) + '</b>.';
+    $('clStatus').textContent = ''; cls.busy = false; $('clKeep').disabled = false;
+    if ($('sheet-closing').hidden) openSheet('sheet-closing');
+  }
+  $('clKeep').addEventListener('click', function () {
+    if (cls.busy) return;
+    cls.busy = true; $('clKeep').disabled = true; $('clStatus').textContent = 'One moment…';
+    api('/v1/account/keep', { method: 'POST', body: {} }).then(function () {
+      cls.busy = false; closeSheet('sheet-closing'); toast('Your account is kept');
+      return syncNow('kept').then(function () { enterApp(); }, function () { enterApp(); });
+    }, function (err) {
+      cls.busy = false; $('clKeep').disabled = false;
+      /* kept already, from another device: go on */
+      if (err.code === 'not_closing') { closeSheet('sheet-closing'); syncNow('kept').then(function () { enterApp(); }, function () { enterApp(); }); return; }
+      $('clStatus').textContent = apiMessage(err);
+    });
+  });
+  $('clExport').addEventListener('click', openExport);
+  $('clLeave').addEventListener('click', function () { closeSheet('sheet-closing'); finishSignOut(); });
 
   /* ---------- boot ---------- */
   applyPalette();
