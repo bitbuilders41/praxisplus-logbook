@@ -373,6 +373,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .danger.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
 .fine{font-size:13.5px;color:var(--ink-2);line-height:1.5}
 .fine + .fine{margin-top:8px}
+.fine.warn-line{color:var(--danger);font-weight:500}
+.pw-rules{margin:2px 0 0 22px;padding:0;font-size:13.5px;color:var(--ink-2);line-height:1.6}
+.acct-pane .pw-toggle{align-self:flex-start;min-height:32px;font-size:13.5px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .lab{display:block;font-size:13px;color:var(--ink-2)}
@@ -1297,7 +1300,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 <div class="sheet" id="sheet-import" hidden role="dialog" aria-modal="true" aria-labelledby="impTitle">
   <div class="sheet-top wrap"><button class="link" id="impBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Settings</button><h2 id="impTitle">Import hours</h2><span></span></div>
   <div class="sheet-body wrap">
-    <p class="fine">Bring in hours you tracked somewhere else. In Excel, save the sheet as a CSV file, then choose it here. The app reads these columns: Date, Type, Subcategory, Minutes or Hours, Format, Client code, Note and Supervisor. Only Date, Type and Minutes or Hours are required.</p>
+    <p class="fine">Bring in hours you tracked somewhere else. In Excel, save the sheet as a CSV file, then choose it here. The app reads these columns: Date, Type, Subcategory, Minutes or Hours, Format, Client code, Note, Supervisor and Site. Only Date, Type and Minutes or Hours are required. A supervisor or a site is matched by its name.</p>
     <button type="button" class="secondary" id="impTemplate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>Download a template (CSV)</button>
     <p class="fine">The template has two sample rows that show the format. Replace them with your hours.</p>
     <div class="group fields">
@@ -1326,6 +1329,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         <input type="email" id="siEmail" placeholder="Email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false">
         <input type="password" id="siPassword" placeholder="Password" autocomplete="current-password">
       </div>
+      <button type="button" class="link-btn pw-toggle" data-pw="siPassword" aria-pressed="false">Show password</button>
       <button class="primary" id="siSubmit">Sign in</button>
       <button class="link-btn" id="siForgot">Forgot your password?</button>
     </div>
@@ -1335,7 +1339,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         <input type="password" id="crPassword" placeholder="Password" autocomplete="new-password">
         <input type="password" id="crPassword2" placeholder="Password again" autocomplete="new-password">
       </div>
-      <p class="fine">At least 10 characters with upper and lower case letters and a number.</p>
+      <ul class="pw-rules"><li>At least 10 characters</li><li>Upper and lower case letters</li><li>A number</li></ul>
+      <button type="button" class="link-btn pw-toggle" data-pw="crPassword,crPassword2" aria-pressed="false">Show passwords</button>
       <button class="primary" id="crSubmit">Create account</button>
       <div class="acct-note" id="crHave">
         <b>Already have an account?</b>
@@ -1373,7 +1378,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 
 <!-- FIRST-RUN SETUP -->
 <div class="sheet" id="sheet-setup" hidden role="dialog" aria-modal="true" aria-labelledby="setupTitle">
-  <div class="sheet-top wrap"><span><button class="link" id="suCancel" hidden>Cancel</button></span><h2 id="setupTitle">Set up your logbook</h2><span></span></div>
+  <div class="sheet-top wrap"><span><button class="link" id="suCancel" hidden>Cancel</button><button class="link" id="suSignOut" hidden>Sign out</button></span><h2 id="setupTitle">Set up your logbook</h2><span></span></div>
   <div class="sheet-body wrap">
     <p class="fine" id="suIntro">A minute of setup so everything is attributed correctly. All of this can be changed later in Settings.</p>
     <fieldset class="f"><legend>You</legend>
@@ -1392,11 +1397,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       </fieldset>
       <fieldset class="f"><legend>The person who supervises you</legend>
         <div class="group fields stack-fields">
-          <input type="text" id="suSupName" placeholder="Your supervisor's name" maxlength="60" autocomplete="off">
+          <input type="text" id="suSupName" placeholder="Your supervisor's name (optional)" maxlength="60" autocomplete="off">
           <input type="text" id="suSupCred" placeholder="Their credentials or license number (optional)" maxlength="60" autocomplete="off">
           <label class="lab">Supervising you since<input type="date" id="suSupSince"></label>
           <input type="email" id="suSupEmail" placeholder="Their email, to connect (optional)" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false">
-          <p class="fine">Every entry is logged under your current supervisor, and they sign the hours report. If you enter their email, a request to connect is sent to them now, so they can review your hours in their own account. You can also do that later in Settings, Supervisors.</p>
+          <p class="fine">Your entries are logged under your supervisor, and they sign your hours. If you enter their email, a request to connect is sent to them now, so they can review your hours in their own account.</p>
+          <p class="fine">No supervisor yet, or tracking for yourself? Leave this empty. You can add one later under Settings, Supervisors.</p>
         </div>
       </fieldset>
     </div>
@@ -1553,6 +1559,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <div class="group fields stack-fields">
         <select id="accCard" aria-label="Supervisor card"></select>
         <p class="fine" id="accCardNote"></p>
+        <p class="fine warn-line" id="accCardWarn" hidden></p>
       </div>
     </fieldset>
     <button class="primary" id="accAccept">Accept</button>
@@ -2799,7 +2806,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     form = entry
       ? { id: entry.id, date: entry.date, cat: entry.cat, sub: entry.sub || '', otherName: '', minutes: entry.minutes, modality: entry.modality || '', client: entry.client || '', note: entry.note || '', sup: entry.sup || '', site: entry.site || '', extraDates: [] }
       : { id: null, date: iso(todayDate()), cat: 'direct', sub: '', otherName: '', minutes: 50, modality: 'in_person', client: '', note: '', sup: '', site: '', extraDates: [] };
-    if (!supervisor(form.sup)) form.sup = (currentSupervisor() || {}).id || '__new';
+    /* with no supervisor on file the hours are logged under none, and an entry that has none can keep it */
+    form.noSup = !state.supervisors.length || !!(entry && !supervisor(entry.sup));
+    if (!supervisor(form.sup)) form.sup = form.noSup ? '' : ((currentSupervisor() || {}).id || '__new');
     $('logTitle').textContent = entry ? 'Edit entry' : 'Log hours';
     $('logDelete').hidden = !entry; disarmDelete();
     $('logHistory').hidden = !entry || !signedIn();
@@ -2830,8 +2839,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var t = iso(todayDate()), y = iso(addDays(todayDate(), -1));
     $('dateQuick').innerHTML = '<button type="button" class="chip" data-date="' + t + '" aria-pressed="' + (form.date === t) + '">Today</button><button type="button" class="chip" data-date="' + y + '" aria-pressed="' + (form.date === y) + '">Yesterday</button>';
     $('modList').innerHTML = MODS.map(function (m) { return '<button type="button" class="chip" data-mod="' + m.id + '" aria-pressed="' + (form.modality === m.id) + '">' + m.label + '</button>'; }).join('');
-    if (!state.supervisors.length) form.sup = '__new';
     $('supSelect').innerHTML = state.supervisors.map(function (s) { return '<option value="' + s.id + '"' + (form.sup === s.id ? ' selected' : '') + '>' + esc(supLabel(s)) + (s.current ? ' (current)' : '') + '</option>'; }).join('') +
+      (form.noSup ? '<option value=""' + (form.sup === '' ? ' selected' : '') + '>No supervisor</option>' : '') +
       '<option value="__new"' + (form.sup === '__new' ? ' selected' : '') + '>' + (state.supervisors.length ? 'Add a new supervisor\u2026' : 'Add your supervisor') + '</option>';
     $('supNewBox').hidden = form.sup !== '__new';
     renderSiteField();
@@ -2949,7 +2958,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       supId = 's' + uid().replace(/-/g, '').slice(0, 10);
       state.supervisors.push({ id: supId, name: supName, credential: $('supNewCred').value.trim().slice(0, 60), since: '', current: true, sites: [] });
     }
-    if (!supervisor(supId)) { toast('Choose a supervisor'); $('supSelect').focus(); return; }
+    if (supId ? !supervisor(supId) : !form.noSup) { toast('Choose a supervisor'); $('supSelect').focus(); return; }
     var id = form.id, made = 0;
     if (id) {
       var e = state.entries.filter(function (x) { return x.id === id; })[0];
@@ -3092,7 +3101,6 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   /* why nothing can be saved right now, or '' */
   function multiBlock() {
-    if (!state.supervisors.length) return 'Add your supervisor first: choose <b>One session</b> and save one entry with your supervisor\u2019s name. After that a day or a week can be logged here.';
     if (multi.mode === 'day') {
       var l = weekLockFor(multi.sup, multi.date);
       if (l) return '<b>The week of ' + esc(l.label) + ' ' + lockWords(l).state + '</b> and is locked. Choose another date' + lockWords(l).date;
@@ -3102,7 +3110,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   function renderMulti() {
     var day = multi.mode === 'day';
     $('msDayField').hidden = !day; $('msCountField').hidden = !day; $('msWeekField').hidden = day;
-    $('msSup').innerHTML = state.supervisors.map(function (s) { return '<option value="' + s.id + '"' + (multi.sup === s.id ? ' selected' : '') + '>' + esc(supLabel(s)) + (s.current ? ' (current)' : '') + '</option>'; }).join('');
+    $('msSup').innerHTML = state.supervisors.map(function (s) { return '<option value="' + s.id + '"' + (multi.sup === s.id ? ' selected' : '') + '>' + esc(supLabel(s)) + (s.current ? ' (current)' : '') + '</option>'; }).join('') + (state.supervisors.length ? '' : '<option value="">No supervisor</option>');
     $('msSup').disabled = !state.supervisors.length;
     renderMultiSite();
     if (day) {
@@ -3169,7 +3177,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   $('msPrevWeek').addEventListener('click', function () { multi.weekOf = iso(addDays(fromIso(multiWeekStart()), -7)); multi.open = {}; renderMulti(); });
   $('msNextWeek').addEventListener('click', function () { multi.weekOf = iso(addDays(fromIso(multiWeekStart()), 7)); multi.open = {}; renderMulti(); });
   $('msSave').addEventListener('click', function () {
-    if (multiBlock() || !supervisor(multi.sup)) return;
+    if (multiBlock() || (multi.sup ? !supervisor(multi.sup) : state.supervisors.length > 0)) return;
     var days = multi.mode === 'day' ? [multi.date] : multiDays();
     if (multi.mode === 'day' && !ISO_DATE_RE.test(multi.date)) { toast('Choose a date first'); return; }
     var bad = null, made = [], stamp = Date.now();
@@ -3419,31 +3427,44 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var head = rows[0].map(normHeader);
     function col(names) { for (var i = 0; i < names.length; i++) { var k = head.indexOf(names[i]); if (k >= 0) return k; } return -1; }
     var ci = { date: col(['date', 'sessiondate']), type: col(['type', 'category', 'typeofhours']), sub: col(['subcategory', 'sub']), minutes: col(['minutes', 'min', 'duration']), hours: col(['hours', 'hrs']), format: col(['format', 'modality']), client: col(['clientcode', 'client', 'clientid']), note: col(['note', 'notes']), supervisor: col(['supervisor']) };
+    ci.site = col(['site', 'sitename', 'location']);
     if (ci.date < 0) return { error: 'No Date column was found. The heading row needs Date, Type and Minutes or Hours.' };
     if (ci.type < 0) return { error: 'No Type column was found. The heading row needs Date, Type and Minutes or Hours.' };
     if (ci.minutes < 0 && ci.hours < 0) return { error: 'No Minutes or Hours column was found.' };
-    var out = [], skipped = 0, newTypes = {}, byType = {};
+    var out = [], skipped = 0, newTypes = {}, byType = {}, lockedOut = 0, noCard = {}, noSite = 0;
     rows.slice(1).forEach(function (r) {
       var date = parseDate(r[ci.date] || ''); var mins = ci.minutes >= 0 ? parseFloat(r[ci.minutes]) : parseFloat(r[ci.hours]) * 60;
       var m = matchCategory(r[ci.type]);
       if (!date || !isFinite(mins) || mins <= 0 || !m) { skipped++; return; }
+      /* the supervisor by the name on the card; a week that is with them or signed takes nothing new, as in the log form */
+      var supName = ci.supervisor >= 0 ? String(r[ci.supervisor] || '').trim() : '';
+      var card = supName ? state.supervisors.filter(function (x) { return x.name.toLowerCase() === supName.toLowerCase(); })[0] : null;
+      if (supName && !card) noCard[supName.toLowerCase()] = supName;
+      if (card && weekLockFor(card.id, date)) { lockedOut++; return; }
+      /* the site by its name, when it is one this supervisor's hours can be logged at */
+      var siteName = ci.site >= 0 ? String(r[ci.site] || '').trim() : '', siteId = '';
+      if (siteName) {
+        var st = sortedSites().filter(function (x) { return siteDisplayName(x).toLowerCase() === siteName.toLowerCase() || String(x.name || '').toLowerCase() === siteName.toLowerCase(); })[0];
+        var covered = card ? (card.sites || []).filter(function (id) { return site(id); }) : [];
+        if (st && (!covered.length || covered.indexOf(st.id) >= 0)) siteId = st.id; else noSite++;
+      }
       if (!m.id) newTypes[m.name.toLowerCase()] = m.name;
       var label = m.id ? catName(m.id) : m.name; byType[label] = (byType[label] || 0) + Math.round(mins);
       var fmtRaw = ci.format >= 0 ? String(r[ci.format] || '').toLowerCase() : '';
       out.push({ date: date, catId: m.id, catName: m.name, sub: ci.sub >= 0 ? String(r[ci.sub] || '').trim().slice(0, 80) : '', minutes: Math.round(mins),
                  modality: /tele|video/.test(fmtRaw) ? 'telehealth' : /phone/.test(fmtRaw) ? 'phone' : /person/.test(fmtRaw) ? 'in_person' : '',
                  client: ci.client >= 0 ? String(r[ci.client] || '').trim().slice(0, 24) : '', note: ci.note >= 0 ? String(r[ci.note] || '').trim().slice(0, 300) : '',
-                 supName: ci.supervisor >= 0 ? String(r[ci.supervisor] || '').trim() : '' });
+                 supName: supName, supId: card ? card.id : '', siteId: siteId });
     });
-    return { rows: out, skipped: skipped, newTypes: Object.keys(newTypes).map(function (k) { return newTypes[k]; }), byType: byType };
+    return { rows: out, skipped: skipped, newTypes: Object.keys(newTypes).map(function (k) { return newTypes[k]; }), byType: byType,
+             lockedOut: lockedOut, noCard: Object.keys(noCard).map(function (k) { return noCard[k]; }), noSite: noSite };
   }
   function doImport(a) {
     var made = 0;
     a.rows.forEach(function (r) {
       var catId = r.catId || ensureCategory(r.catName); var c = cat(catId); var sub = r.sub;
       if (sub) { var known = (c.subs || []).filter(function (x) { return x.toLowerCase() === sub.toLowerCase(); })[0]; if (known) sub = known; else c.subs.push(sub); }
-      var sup = ''; if (r.supName) { var sm = state.supervisors.filter(function (x) { return x.name.toLowerCase() === r.supName.toLowerCase(); })[0]; if (sm) sup = sm.id; }
-      state.entries.push({ id: uid(), date: r.date, cat: catId, sub: sub, minutes: r.minutes, modality: r.modality, client: r.client, note: r.note, sup: sup, created: Date.now() + made });
+      state.entries.push({ id: uid(), date: r.date, cat: catId, sub: sub, minutes: r.minutes, modality: r.modality, client: r.client, note: r.note, sup: supervisor(r.supId) ? r.supId : '', site: site(r.siteId) ? r.siteId : '', created: Date.now() + made });
       made++;
     });
     saveState(); return made;
@@ -3452,9 +3473,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   $('openImport').addEventListener('click', openImport);
   $('impBack').addEventListener('click', function () { closeSheet('sheet-import'); renderSettings(); });
   $('impTemplate').addEventListener('click', function () {
-    var t = 'date,type,subcategory,minutes,format,client_code,note,supervisor\n' +
-            iso(addDays(todayDate(), -7)) + ',Direct client hours,Individual counseling sessions,50,In person,A12,Session 4,\n' +
-            iso(addDays(todayDate(), -6)) + ',Supervision,Individual supervision,60,In person,,Weekly supervision,\n';
+    var t = 'date,type,subcategory,minutes,format,client_code,note,supervisor,site\n' +
+            iso(addDays(todayDate(), -7)) + ',Direct client hours,Individual counseling sessions,50,In person,A12,Session 4,,\n' +
+            iso(addDays(todayDate(), -6)) + ',Supervision,Individual supervision,60,In person,,Weekly supervision,,\n';
     if (downloadBlob(new Blob([t], { type: 'text/csv' }), 'praxis-plus-import-template.csv')) toast('Template downloaded'); else toast('Download is not available here');
   });
   $('impFile').addEventListener('change', function () {
@@ -3467,6 +3488,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       var lines = [plural(a.rows.length, 'entry') + ' ready to import' + (a.skipped ? ', ' + plural(a.skipped, 'row') + ' skipped (missing date, type or time)' : '') + '.'];
       Object.keys(a.byType).forEach(function (k) { lines.push(k + ': ' + hrs(a.byType[k]) + ' h'); });
       if (a.newTypes.length) lines.push('New types to be added: ' + a.newTypes.join(', '));
+      if (a.lockedOut) lines.push(plural(a.lockedOut, 'row') + ' left out: the week is already with the supervisor or signed. Add ' + (a.lockedOut > 1 ? 'those' : 'that one') + ' from Log hours, where it goes to the supervisor to approve.');
+      if (a.noCard.length) lines.push('No supervisor card named ' + a.noCard.join(', ') + '. Those entries come in with no supervisor.');
+      if (a.noSite) lines.push(plural(a.noSite, 'entry') + ' ' + (a.noSite > 1 ? 'name' : 'names') + ' a site that is not on your list, or not one of that supervisor\u2019s sites. ' + (a.noSite > 1 ? 'They come' : 'It comes') + ' in with no site.');
       $('impPreview').innerHTML = lines.map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('');
       $('impGo').disabled = !a.rows.length; $('impGo').textContent = a.rows.length ? 'Import ' + plural(a.rows.length, 'entry') : 'Import';
     };
@@ -3788,7 +3812,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('suRoleSup').checked = opts.side ? opts.side === 'supervising' : !!opts.supervisor;
     $('suRoleCe').checked = false;
     $('suRoleLogRow').hidden = !!opts.side; $('suRoleSupRow').hidden = !!opts.side; $('suRoleCeRow').hidden = !!opts.side;
-    $('suCancel').hidden = !opts.side;
+    $('suCancel').hidden = !opts.side; $('suSignOut').hidden = !!opts.side;
     /* what stays as it is depends on what the login already has */
     $('suIntro').textContent = opts.side === 'supervising' ? 'This adds the supervising side to your account. ' + (p.supervisee ? 'Your logbook stays as it is.' : 'The rest of your account stays as it is.')
       : opts.side === 'logbook' ? 'This adds a logbook for your own hours to your account. ' + (p.supervisor ? 'Your supervising side stays as it is.' : 'The rest of your account stays as it is.')
@@ -3815,22 +3839,26 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   $('suRoleSup').addEventListener('change', onSetupRole);
   $('suRoleCe').addEventListener('change', onSetupRole);
   $('suCancel').addEventListener('click', function () { closeSheet('sheet-setup'); });
+  /* nothing is set up yet, so there is nothing to lose: the account stays and set-up opens at the next sign-in */
+  $('suSignOut').addEventListener('click', function () { closeSheet('sheet-setup'); finishSignOut(); });
   $('suStart').addEventListener('click', function () {
     var name = $('suName').value.trim().slice(0, 60); var r = setupRoles();
     if (!name) { $('suStatus').textContent = 'Enter your name to continue.'; $('suName').focus(); return; }
     if (!r.log && !r.sup && !r.ce) { $('suStatus').textContent = 'Choose at least one: logging your own hours, supervising, or continuing education.'; return; }
     var supName = $('suSupName').value.trim().slice(0, 60);
-    if (r.log && !supName) { $('suStatus').textContent = 'Enter your supervisor\u2019s name to continue.'; $('suSupName').focus(); return; }
     var supEmail = r.log ? $('suSupEmail').value.trim().toLowerCase() : '';
+    if (r.log && !supName && supEmail) { $('suStatus').textContent = 'Enter your supervisor\u2019s name to send them the request, or clear their email.'; $('suSupName').focus(); return; }
     if (supEmail && !validEmail(supEmail)) { $('suStatus').textContent = 'Check your supervisor\u2019s email address, or leave it empty for now.'; $('suSupEmail').focus(); return; }
     state.name = name;
     var firstCard = null;
     if (r.log) {
       var since = $('suSupSince').value; if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) since = '';
       state.program = $('suProgram').value.trim().slice(0, 80);
-      state.supervisors.forEach(function (x) { x.current = false; });
-      firstCard = { id: 's' + uid().replace(/-/g, '').slice(0, 10), name: supName, credential: $('suSupCred').value.trim().slice(0, 60), since: since, current: true, sites: [] };
-      state.supervisors.push(firstCard);
+      if (supName) {
+        state.supervisors.forEach(function (x) { x.current = false; });
+        firstCard = { id: 's' + uid().replace(/-/g, '').slice(0, 10), name: supName, credential: $('suSupCred').value.trim().slice(0, 60), since: since, current: true, sites: [] };
+        state.supervisors.push(firstCard);
+      }
       sync.wantLogbook = true;
     }
     if (r.sup) { sync.pendingSupervisorProfile = { credentials: $('suCred').value.trim().slice(0, 120), licenseNumber: $('suLicense').value.trim().slice(0, 60) }; }
@@ -4503,6 +4531,13 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   onSyncChange(function () { if (!$('view-settings').hidden) renderAccount(); });
   $('syncNow').addEventListener('click', function () { syncNow('manual').then(function () { toast('Synced'); }, function () { renderAccount(); }); });
+  /* show or hide what was typed in the password boxes of a form */
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('.pw-toggle') : null; if (!b) return;
+    var ids = b.getAttribute('data-pw').split(','), show = b.getAttribute('aria-pressed') !== 'true';
+    ids.forEach(function (id) { $(id).type = show ? 'text' : 'password'; });
+    b.setAttribute('aria-pressed', String(show)); b.textContent = (show ? 'Hide' : 'Show') + (ids.length > 1 ? ' passwords' : ' password');
+  });
   var signOutArm = null;
   $('signOut').addEventListener('click', function () {
     var btn = this, n = pendingCount();
@@ -4717,6 +4752,15 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     return close.length === 1 ? close[0] : null;
   }
   var accepting = null;
+  /* "add as new" for someone who is already on a card would give one person two cards: say so before they accept */
+  var accWho = null;
+  function accCardCheck(who) {
+    if (who) accWho = who;
+    var same = accWho ? likelyCardFor(accWho) : null, asNew = $('accCard').value === '__new';
+    $('accCardWarn').hidden = !(same && asNew);
+    $('accCardWarn').textContent = same && asNew ? 'You already have a card for ' + supLabel(same) + '. Adding ' + personLabel(accWho) + ' as new gives one person two cards, and the hours under the old card stay there. If this is the same person, choose \u201cYes, my card ' + supLabel(same) + '\u201d.' : '';
+  }
+  $('accCard').addEventListener('change', function () { accCardCheck(null); });
   function openAccept(c) {
     accepting = c; var who = c.supervisor;
     var line = esc(personLabel(who)) + (who.credentials ? ', ' + esc(who.credentials) : '') + (who.displayName && who.email ? ' (' + esc(who.email) + ')' : '') + ' asked to connect as your supervisor';
@@ -4728,6 +4772,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var match = likelyCardFor(who);
     $('accCard').innerHTML = state.supervisors.map(function (s) { return '<option value="' + s.id + '"' + (match && match.id === s.id ? ' selected' : '') + '>Yes, my card ' + esc(supLabel(s)) + '</option>'; }).join('') +
       '<option value="__new"' + (match ? '' : ' selected') + '>No, add ' + esc(personLabel(who)) + ' as a new supervisor</option>';
+    accCardCheck(who);
     $('accCardNote').textContent = state.supervisors.length
       ? 'If ' + personLabel(who) + ' is already in your supervisor list, choose that card, so one person does not end up with two cards. The entries logged under the card you choose are the ones they can see.'
       : 'A supervisor card is added for them. The entries you log under it are the ones they can see.';
