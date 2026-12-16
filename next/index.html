@@ -1474,8 +1474,6 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
           <input type="text" id="rpCredential" placeholder="Credentials or license number" maxlength="60">
         </div>
         <label class="switch" id="rpOnlySupRow" hidden><span>Only entries logged under this supervisor</span><input type="checkbox" id="rpOnlySup"><i class="sw-ctl"></i></label>
-        <div class="sig" id="sigSupervisor"><canvas></canvas><div class="sig-line"></div><div class="sig-hint">Supervisor signs here</div></div>
-        <div class="sig-tools"><span>Supervisor signature</span><button type="button" data-clear="sigSupervisor">Clear</button></div>
       </div>
     </fieldset>
     <button class="primary" id="rpDownload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>Download PDF</button>
@@ -1627,8 +1625,8 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
       </div>
       <div id="wdSignBox" hidden>
         <p class="fine" id="wdSignAs"></p>
-        <div class="sig" id="sigWeek" style="margin-top:10px"><canvas></canvas><div class="sig-line"></div><div class="sig-hint">Sign here with your finger (optional)</div></div>
-        <div class="sig-tools"><span>Signature</span><button type="button" data-clear="sigWeek">Clear</button></div>
+        <div class="sig" id="sigWeek" style="margin-top:10px"><canvas></canvas><div class="sig-line"></div><div class="sig-hint">Sign here with your finger</div></div>
+        <div class="sig-tools"><span>Signature <b style="color:#D64541">*</b></span><button type="button" data-clear="sigWeek">Clear</button></div>
         <button class="primary" id="wdSign">Sign and lock this week</button>
         <div class="stack-fields" style="margin-top:16px">
           <textarea id="wdReturnNote" data-req placeholder="What should be fixed? The supervisee sees this note." maxlength="1000"></textarea>
@@ -1692,6 +1690,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
     <section class="panel" id="rvBody"></section>
     <section class="panel" id="rvActions">
       <button class="primary" id="rvApprove">Approve deletion</button>
+      <button type="button" class="link-btn" id="rvCancel" hidden>Cancel</button>
       <div class="stack-fields" style="margin-top:16px">
         <textarea id="rvNote" placeholder="Why not? The supervisee sees this note." maxlength="500"></textarea>
         <button class="secondary" id="rvDecline">Decline</button>
@@ -1709,6 +1708,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
     <section class="panel" id="cvBody"></section>
     <section class="panel" id="cvActions">
       <button class="primary" id="cvApprove">Approve the change</button>
+      <button type="button" class="link-btn" id="cvCancel" hidden>Cancel</button>
       <div class="stack-fields" style="margin-top:16px">
         <textarea id="cvNote" placeholder="Why not? The supervisee sees this note." maxlength="500"></textarea>
         <button class="secondary" id="cvDecline">Decline</button>
@@ -3609,7 +3609,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
       ratio: function () { return cv.height ? cv.width / cv.height : 3; }
     };
   }
-  var pads = { sigSupervisee: makePad('sigSupervisee'), sigSupervisor: makePad('sigSupervisor') };
+  var pads = { sigSupervisee: makePad('sigSupervisee') };
   document.querySelectorAll('[data-clear]').forEach(function (b) { b.addEventListener('click', function () { pads[b.dataset.clear].clear(); }); });
 
   /* ---------- hours report (PDF) ---------- */
@@ -3620,14 +3620,14 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
     $('rpSupervisor').value = state.report.supervisor || ''; $('rpCredential').value = state.report.credential || '';
     syncReportSupervisor(); $('rpStatus').textContent = '';
     openSheet('sheet-report');
-    setTimeout(function () { pads.sigSupervisee.resize(); pads.sigSupervisor.resize(); }, 50);
+    setTimeout(function () { pads.sigSupervisee.resize(); }, 50);
   }
   $('openReport').addEventListener('click', openReport);
   $('reportBack').addEventListener('click', function () { closeSheet('sheet-report'); });
   $('rpPeriod').addEventListener('change', function () { $('rpCustom').hidden = this.value !== 'custom'; });
   function syncReportSupervisor() { var v = $('rpSupervisorSel').value; $('rpSupOther').hidden = v !== '__other'; $('rpOnlySupRow').hidden = v === '__other' || state.supervisors.length < 2; }
   $('rpSupervisorSel').addEventListener('change', syncReportSupervisor);
-  window.addEventListener('resize', function () { if (!$('sheet-report').hidden) { pads.sigSupervisee.resize(); pads.sigSupervisor.resize(); } });
+  window.addEventListener('resize', function () { if (!$('sheet-report').hidden) pads.sigSupervisee.resize(); });
 
   function reportPeriod() {
     var v = $('rpPeriod').value; var t = todayDate(); var from = null, to = null, label = 'All time';
@@ -3704,7 +3704,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
       k.section('Weekly sign-off');
       if (!rows.length) { k.font('normal', 9.5, k.GRAY); k.text('No weeks under a connected supervisor in this period.', k.M, k.y); k.y += 14; return; }
       k.table([{ label: 'Week', w: 110 }, { label: 'Hours', w: 46, align: 'right' }, { label: 'Status', w: 212 }, { label: 'Signature', w: 136 }], rows.map(function (r) {
-        var row = [r.label, hrs(r.minutes), r.statusText, r.image ? '' : (r.status === 'signed' ? 'Recorded without a drawn signature' : '')];
+        var row = [r.label, hrs(r.minutes), r.statusText, r.image ? '' : (r.status === 'signed' ? (r.byEmail && r.submission && r.submission.signedAt ? 'Signed electronically by ' + (r.submission.signedName || 'the supervisor') + ' on ' + fmtIso(String(r.submission.signedAt).slice(0, 10)) : 'Recorded without a drawn signature') : '')];
         if (r.image) row.image = { col: 3, src: r.image, ratio: r.ratio || 3 };
         return row;
       }));
@@ -3773,13 +3773,15 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
     var att = doc.splitTextToSize('I attest that the hours recorded in this report are accurate and were completed as described. The supervisor’s signature confirms that these hours were reviewed.', W - 2 * M);
     text(att, M, k.y); k.y += att.length * 13 + 16;
     var colW = (W - 2 * M - 30) / 2; var bx = [M, M + colW + 30]; var by = k.y;
-    var recorded = signoff && signoff.signature && !pads.sigSupervisor.image() ? signoff.signature : null;
-    [{ who: 'Supervisee', name: state.name, pad: pads.sigSupervisee }, { who: 'Supervisor', name: recorded ? recorded.name : state.report.supervisor + (state.report.credential ? '\n' + state.report.credential : ''), pad: pads.sigSupervisor, recorded: recorded }].forEach(function (sg, i) {
+    var recorded = signoff && signoff.signature ? signoff.signature : null;
+    [{ who: 'Supervisee', name: state.name, pad: pads.sigSupervisee }, { who: 'Supervisor', name: recorded ? recorded.name : state.report.supervisor + (state.report.credential ? '\n' + state.report.credential : ''), pad: null, recorded: recorded }].forEach(function (sg, i) {
       var x = bx[i]; var yy = by;
       font('bold', 9, GRAY); text(sg.who.toUpperCase(), x, yy); yy += 8;
-      var img = sg.pad.image(), ratio = sg.pad.ratio();
+      var img = sg.pad ? sg.pad.image() : null, ratio = sg.pad ? sg.pad.ratio() : 3;
       if (!img && sg.recorded && sg.recorded.image) { img = sg.recorded.image; ratio = sg.recorded.ratio || 3; }
       if (img) { var ih = 46, iw = Math.min(colW, ih * ratio); try { doc.addImage(img, 'PNG', x, yy + 2, iw, ih); } catch (e) { /* a bad image is left out */ } }
+      /* signed through the email link with nothing drawn: the typed name is what they signed with, so it stands on the line */
+      else if (sg.recorded && sg.recorded.byEmail) { font('normal', 13, INK); text(String(sg.recorded.name || '').split('\n')[0], x + 2, yy + 46); }
       yy += 52; doc.setDrawColor(INK[0], INK[1], INK[2]); doc.line(x, yy, x + colW, yy); yy += 11;
       font('normal', 8.5, GRAY); text(sg.recorded ? (sg.recorded.byEmail ? 'Signed by email through Praxis Plus on ' : 'Signed in Praxis Plus on ') + sg.recorded.date : 'Signature', x, yy); yy += 16;
       font('normal', 10, INK); var nm = doc.splitTextToSize(sg.name || ' ', colW); text(nm, x, yy); yy += nm.length * 12 + 2;
@@ -5360,7 +5362,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
       '<p class="fine">' + esc(statusLine(summary, role, other)) + '</p>' +
       (d && d.signatureImage ? '<img class="wd-sig" src="' + d.signatureImage + '" alt="Signature">' : '') +
       (s && s.signedLicense && summary.status === 'signed' ? '<p class="fine">License number ' + esc(s.signedLicense) + ' (not verified)</p>' : '') +
-      (s && s.correctionNote && (summary.status === 'submitted' || summary.status === 'signed') ? '<p class="fine">Corrected ' + esc(fmtIso((s.signedAt || s.submittedAt).slice(0, 10))) + '. ' + esc(s.correctionNote) + '.</p>' : '') +
+      (s && s.correctionNote && (summary.status === 'submitted' || summary.status === 'signed') ? '<p class="fine">Changed since it was first submitted: ' + plural(Math.max(1, ((d && d.submissions) || []).filter(function (x) { return !!x.correctionNote; }).length), 'correction') + '. See History below.</p>' : '') +
       (summary.status === 'submitted' || summary.status === 'signed' ? '<p class="fine">' + (role === 'supervisee' ? 'These entries are locked' + (summary.status === 'signed' ? '.' : ' while the week is with ' + esc(other) + '.') + ' To correct one, open it from your entries and send the change to ' + esc(other) + ' to approve.' : 'The entries below are the week as it stands' + (summary.status === 'signed' ? ' signed.' : ' with you.')) + '</p>' : '') + '</div>';
     $('wdTotal').textContent = summary.entryCount ? plural(summary.entryCount, 'entry') + ' · ' + hrs(summary.totalMinutes) + ' h' : '';
     if (!d) { $('wdEntries').innerHTML = '<p class="note">Loading…</p>'; }
@@ -5459,6 +5461,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
     /* the signature carries the supervisor's credentials and license number, so a profile without them cannot sign */
     var prof = sync.pendingSupervisorProfile || (sync.me && sync.me.supervisorProfile) || {};
     if (!prof.credentials || !prof.licenseNumber) { weekError('Add your credentials and license number under Settings, Supervisor profile, before you sign. They are recorded with the week.'); return; }
+    if (!pads.sigWeek.image()) { weekError('Draw your signature in the box before you sign.'); return; }
     btn.disabled = true;
     var mine = wd; wd.busy = true; weekError(''); $('wdNote').textContent = 'Signing…';
     weekAction('sign', { signatureImage: pads.sigWeek.image() }).then(function () { btn.disabled = false; mine.busy = false; $('wdNote').textContent = ''; toast('Week signed'); }, function (err) { btn.disabled = false; mine.busy = false; $('wdNote').textContent = ''; weekError(weekMessage(err)); });
@@ -5583,7 +5586,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
   });
   var rv = { req: null, arm: false, timer: null };
   function openDeletionReview(r) {
-    rv.req = r; rv.arm = false; clearTimeout(rv.timer);
+    rv.req = r; rv.arm = false; $('rvCancel').hidden = true;
     var e = r.entry || {};
     var sub = [];
     if (e.subcategoryName) sub.push(esc(e.subcategoryName));
@@ -5610,12 +5613,14 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
   }
   $('rvApprove').addEventListener('click', function () {
     if (!rv.req) return;
-    if (!rv.arm) { rv.arm = true; this.textContent = 'Tap again to approve'; rv.timer = setTimeout(function () { rv.arm = false; $('rvApprove').textContent = 'Approve deletion'; }, 3500); return; }
-    clearTimeout(rv.timer); var btn = this; btn.disabled = true; $('rvNoteOut').textContent = 'Approving…';
+    /* the first tap asks; the question stays until it is answered with Yes or Cancel */
+    if (!rv.arm) { rv.arm = true; this.textContent = 'Yes, approve the deletion'; $('rvCancel').hidden = false; $('rvNoteOut').textContent = 'Approve this deletion?'; return; }
+    var btn = this; btn.disabled = true; $('rvCancel').hidden = true; $('rvNoteOut').textContent = 'Approving…';
     var note = $('rvNote').value.trim();
     api('/v1/deletion-requests/' + rv.req.id + '/approve', { method: 'POST', body: note ? { note: note } : {} })
       .then(function (r) { decided(r.request); toast('Entry deleted'); }, function (err) { btn.disabled = false; rv.arm = false; btn.textContent = 'Approve deletion'; $('rvNoteOut').textContent = apiMessage(err); });
   });
+  $('rvCancel').addEventListener('click', function () { rv.arm = false; this.hidden = true; $('rvApprove').textContent = 'Approve deletion'; $('rvNoteOut').textContent = ''; });
   $('rvDecline').addEventListener('click', function () {
     if (!rv.req) return;
     var note = $('rvNote').value.trim(); if (!note) { $('rvNoteOut').textContent = 'Write a note on why first.'; $('rvNote').focus(); return; }
@@ -7980,7 +7985,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
   var cv = { req: null, arm: false, timer: null };
   function approveWords(r) { return r.kind === 'add' ? 'Add the session' : 'Approve the change'; }
   function openChangeReview(r) {
-    cv.req = r; cv.arm = false; clearTimeout(cv.timer);
+    cv.req = r; cv.arm = false; $('cvCancel').hidden = true;
     var sup = r.role === 'supervisor', pending = r.status === 'pending', add = r.kind === 'add', remove = r.kind === 'remove';
     var name = sup ? personLabel(r.supervisee) : personLabel(r.supervisor);
     var open = r.weekStatus !== 'signed' && r.weekStatus !== 'submitted';
@@ -8022,12 +8027,14 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
   $('cvApprove').addEventListener('click', function () {
     if (!cv.req) return;
     var words = approveWords(cv.req);
-    if (!cv.arm) { cv.arm = true; this.textContent = 'Tap again to approve'; cv.timer = setTimeout(function () { cv.arm = false; $('cvApprove').textContent = words; }, 3500); return; }
-    clearTimeout(cv.timer); var btn = this, add = cv.req.kind === 'add'; btn.disabled = true; $('cvNoteOut').textContent = 'Approving…';
+    /* the first tap asks; the question stays until it is answered with Yes or Cancel */
+    if (!cv.arm) { cv.arm = true; this.textContent = 'Yes, ' + words.charAt(0).toLowerCase() + words.slice(1); $('cvCancel').hidden = false; $('cvNoteOut').textContent = cv.req.kind === 'add' ? 'Add this session?' : 'Approve this change?'; return; }
+    var btn = this, add = cv.req.kind === 'add'; btn.disabled = true; $('cvCancel').hidden = true; $('cvNoteOut').textContent = 'Approving…';
     var note = $('cvNote').value.trim();
     api('/v1/change-requests/' + cv.req.id + '/approve', { method: 'POST', body: note ? { note: note } : {} })
       .then(function (r) { changeDecided(r.request); toast(add ? 'Session added' : 'Entry changed'); }, function (err) { btn.disabled = false; cv.arm = false; btn.textContent = words; $('cvNoteOut').textContent = changeMessage(err); });
   });
+  $('cvCancel').addEventListener('click', function () { cv.arm = false; this.hidden = true; if (cv.req) $('cvApprove').textContent = approveWords(cv.req); $('cvNoteOut').textContent = ''; });
   $('cvDecline').addEventListener('click', function () {
     if (!cv.req) return;
     var note = $('cvNote').value.trim(); if (!note) { $('cvNoteOut').textContent = 'Write a note on why first.'; $('cvNote').focus(); return; }
