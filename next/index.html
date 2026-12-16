@@ -2757,7 +2757,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   document.querySelectorAll('#chartSeg button, #chartSeg2 button').forEach(function (b) { b.addEventListener('click', function () { state.chart = b.dataset.chart; saveState(); renderTargets(); }); });
   document.querySelectorAll('#spanSeg button').forEach(function (b) { b.addEventListener('click', function () { dashPeriod = b.dataset.period === 'month' ? 'month' : 'week'; try { localStorage.setItem(PERIOD_KEY, dashPeriod); } catch (e) { /* storage unavailable */ } renderWeek(); }); });
   document.querySelectorAll('#stepSeg button').forEach(function (b) { b.addEventListener('click', function () { state.step = +b.dataset.step; saveState(); renderSettings(); }); });
-  document.querySelectorAll('#supSeg button, #supSeg2 button').forEach(function (b) { b.addEventListener('click', function () { state.supWeeks = b.dataset.span === 'term' ? 'term' : +b.dataset.span; saveState(); if (!$('view-progress').hidden) renderProgress(); else renderSettings(); }); });
+  document.querySelectorAll('#supSeg button, #supSeg2 button').forEach(function (b) { b.addEventListener('click', function () { state.supWeeks = b.dataset.span === 'term' ? 'term' : +b.dataset.span; saveState(); if (!$('view-progress').hidden || (isWide() && !$('view-dashboard').hidden)) renderProgress(); else renderSettings(); }); });
   document.querySelectorAll('.palette-seg').forEach(function (el) { el.addEventListener('click', pickPalette); });
 
   /* entries interactions */
@@ -4115,8 +4115,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     sync.versions[id] = row.version; sync.tables[id] = table; sync.snapshot[id] = key; delete sync.rejected[id];
     var c, s, i, name;
     if (table === 'supervisee_profiles') {
+      /* the first sight of a profile the server has only just made: it has no program yet, so the one typed
+         at set-up stands and goes up with this sync */
+      var justMade = !sync.ids.profile && !!state.program && !str(data.program_name, 80);
       sync.ids.profile = id;
-      if (!keepLocal && !deleted) { state.program = str(data.program_name, 80); state.totalTarget = num(data.total_target_hours); }
+      if (justMade && !deleted) { /* kept as typed */ }
+      else if (!keepLocal && !deleted) { state.program = str(data.program_name, 80); state.totalTarget = num(data.total_target_hours); }
       else if (!deleted && !state.program) state.program = str(data.program_name, 80);
     } else if (table === 'user_settings') {
       sync.ids.settings = id;
