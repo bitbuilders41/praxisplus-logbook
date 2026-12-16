@@ -997,7 +997,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <div class="inline-field"><label for="svName">Name</label><input type="text" id="svName" placeholder="Your name" autocomplete="name" maxlength="60"></div>
     <div class="inline-field"><label for="svCred">Credentials</label><input type="text" id="svCred" placeholder="For example LPC-S, LCSW" maxlength="120"></div>
     <div class="inline-field"><label for="svLicense">License number</label><input type="text" id="svLicense" placeholder="As it appears on your license" maxlength="60"></div>
-    <p class="fine">Shown to the supervisees you connect with. The license number is marked as not verified until a clinic or program confirms it.</p>
+    <p class="fine">Shown to the supervisees you connect with. The license number is shown as you entered it. Praxis Plus does not verify it.</p>
   </section>
   </div>
   <div class="lane b">
@@ -1267,7 +1267,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
           <input type="text" id="newCatName" placeholder="Name, for example EMDR training" maxlength="40" autocomplete="off">
           <button type="button" id="newCatAdd">Add</button>
         </div>
-        <p class="fine" style="margin-top:8px">Use this for anything tracked on its own, such as hours toward a certificate. Set its target and whether it counts toward the total after adding it.</p>
+        <p class="fine" style="margin-top:8px">Use this for another kind of hours you want counted on its own, for example EMDR training hours. After adding it, set its target and whether it counts toward your total.</p>
       </div>
     </fieldset>
   </div>
@@ -1305,7 +1305,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <div id="impPreview" class="fine" style="margin-top:10px"></div>
     </div>
     <button type="button" class="primary" id="impGo" disabled>Import</button>
-    <p class="fine">Types that are not Direct client hours, Indirect hours, Supervision or one of your own types are added as new types. Subcategories not already in the app are added to the matching type. Nothing already in the app is changed.</p>
+    <p class="fine">If your file names a type of hours the app does not have, Import adds it as a new type. A subcategory the app does not have is added under its type. Nothing you already have is renamed or removed.</p>
   </div>
 </div>
 
@@ -1317,7 +1317,6 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <div class="acct-hero">
         <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></span>
         <h3>Praxis<b>Plus</b></h3>
-        <p>Your clinical hours, kept in your account so they follow you to any phone and are never lost with the device.</p>
       </div>
       <button class="primary" id="acctGoCreate">Create account</button>
       <button class="secondary" id="acctGoSignIn">Sign in</button>
@@ -1336,12 +1335,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         <input type="password" id="crPassword" placeholder="Password" autocomplete="new-password">
         <input type="password" id="crPassword2" placeholder="Password again" autocomplete="new-password">
       </div>
-      <p class="fine">At least 10 characters with upper and lower case letters and a number. We will email you a code to confirm the address.</p>
+      <p class="fine">At least 10 characters with upper and lower case letters and a number.</p>
       <button class="primary" id="crSubmit">Create account</button>
       <div class="acct-note" id="crHave">
         <b>Already have an account?</b>
-        <p>You do not need a second one. One account holds your logbook, your supervising and your continuing education. A second account would keep them apart, each under its own sign-in. Sign in, then add what is missing under Settings.</p>
-        <p>Invited at a different email address? Sign in and add that address under Account, Email addresses. The invitation then comes to your account.</p>
+        <p>Sign in instead. One account covers your logbook, supervising and continuing education.</p>
+        <p>Invited at a different email address? Sign in, then add that address under Account, Email addresses.</p>
         <button class="secondary" id="crGoSignIn">Sign in instead</button>
       </div>
     </div>
@@ -1405,7 +1404,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <div class="group fields stack-fields">
         <input type="text" id="suCred" placeholder="Your credentials, for example LPC-S" maxlength="120" autocomplete="off">
         <input type="text" id="suLicense" placeholder="Your license number" maxlength="60" autocomplete="off">
-        <p class="fine">These are your own, not your supervisor's. They are shown to the supervisees you connect with. The license number is marked as not verified until a clinic or program confirms it.</p>
+        <p class="fine">These are your own, not your supervisor's. They are shown to the supervisees you connect with. The license number is shown as you entered it. Praxis Plus does not verify it.</p>
       </div>
     </fieldset>
     <fieldset class="f" id="suCeFields" hidden><legend>Your continuing education</legend>
@@ -1651,7 +1650,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   <div class="sheet-top wrap"><button class="link" id="drCancel">Cancel</button><h2 id="drTitle">Request deletion</h2><span></span></div>
   <div class="sheet-body wrap">
     <p class="fine" id="drWho"></p>
-    <p class="fine">Once a supervisor covers an entry, deleting it takes their approval. They see the entry and your reason, and approve or decline. Until they answer, the entry stays in your logbook marked as requested and cannot be changed.</p>
+    <p class="fine">This entry is logged under a supervisor who is connected to your account, so deleting it needs their approval. They see the entry and your reason, and approve or decline. Until they answer, the entry stays in your logbook marked as requested and cannot be changed.</p>
     <fieldset class="f"><legend>Reason</legend>
       <div class="group fields stack-fields">
         <textarea id="drReason" placeholder="Why should this entry be deleted? Your supervisor sees this." maxlength="500"></textarea>
@@ -1686,7 +1685,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         <textarea id="rvNote" placeholder="Why not? The supervisee sees this note." maxlength="500"></textarea>
         <button class="secondary" id="rvDecline">Decline</button>
       </div>
-      <p class="fine" style="margin-top:10px">Approving deletes the entry. It stays in the history, marked deleted, with your name and the date. Nothing else in the logbook changes.</p>
+      <p class="fine" style="margin-top:10px">When you approve, the entry is deleted. It stays in the history, marked deleted, with your name and the date. Nothing else in the logbook changes.</p>
     </section>
     <p class="fine" id="rvNoteOut" role="status" aria-live="polite"></p>
   </div>
@@ -1927,17 +1926,21 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <label class="switch"><span>Deletion and change requests<small class="sw-sub">Asked, approved and declined</small></span><input type="checkbox" id="ntDeletions" data-email="deletions"><i class="sw-ctl"></i></label>
       <label class="switch"><span>Reminders<small class="sw-sub">A week with hours in it that was not submitted</small></span><input type="checkbox" id="ntReminders" data-email="reminders"><i class="sw-ctl"></i></label>
       <p class="fine" id="ntEmailNote" style="margin-top:8px"></p>
-      <p class="fine" style="margin-top:6px">Reminders before a document's valid-until date are set under Settings, Documents.</p>
+      <p class="fine" style="margin-top:6px">Document reminders are set under Settings, Documents.</p>
     </section>
     <section class="panel" id="ntOwnPanel">
       <div class="panel-head"><h2>Your own reminders</h2></div>
-      <p class="fine" style="margin-bottom:8px">An email to you when a week has hours in it and has not been submitted for signature. No reminder is sent unless you add one here or a supervisor sets one for you. A week closes at the end of its last day; a reminder goes out at 8 in the morning, your time.</p>
+      <p class="fine">Get an email when a week has hours in it and has not been sent for signature.</p>
+      <p class="fine">Nothing is sent unless you add a reminder here, or a supervisor sets one for you.</p>
+      <p class="fine" style="margin-bottom:8px">A reminder goes out at 8 in the morning, your time, after the week has ended.</p>
       <div id="ntOwn"></div>
     </section>
     <section class="panel" id="ntFromPanel">
       <div class="panel-head"><h2>Set by your supervisor</h2></div>
       <div id="ntFrom"></div>
-      <p class="fine" style="margin-top:8px">A supervisor chooses these and only they can change them. They come on top of your own: each email says whose reminder it is, and when one of yours and one of theirs fall on the same day you get a single email. Switching Reminders off above stops these as well.</p>
+      <p class="fine" style="margin-top:8px">Your supervisor sets these, and only they can change them.</p>
+      <p class="fine">Each email says whose reminder it is. If one of yours and one of theirs fall on the same day, you get one email.</p>
+      <p class="fine">Turning Reminders off above stops these too.</p>
     </section>
     <section class="panel" id="ntSvPanel">
       <div class="panel-head"><h2>Reminders for your supervisees</h2></div>
@@ -2051,7 +2054,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     </section>
     <section class="panel" id="dcRemPanel">
       <div class="panel-head"><h2>Reminders</h2></div>
-      <p class="fine" style="margin-bottom:8px">An email to you before a document's valid-until date. No reminder is sent unless you add one here. Your reminders apply to every document on your account that has a valid-until date, and go out at 8 in the morning, your time.</p>
+      <p class="fine" style="margin-bottom:8px">Get an email before a document runs out. Add a reminder and choose how many days ahead. Nothing is sent unless you add one. Reminders cover every document that has a valid-until date and go out at 8 in the morning, your time.</p>
       <div id="dcRem"></div>
     </section>
     <section class="panel" id="dcAddPanel">
@@ -3933,12 +3936,14 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   /* A session that can no longer be renewed ends here, whichever request found out (the sync, or a list a
      page asks for when it opens). The person is asked to sign in again; the logbook on the phone stays. */
   function sessionEnded() { showAccount('signin', 'Your session ended. Sign in again to keep syncing.'); }
+  /* a code that does not match, and one that could never match, are told the same way */
+  var CODE_NOT_RIGHT = 'That code is not right. The code is numbers only. Check the email and try again.';
   function authMessage(err) {
     var c = (err && err.code) || '';
     if (c === 'NotAuthorizedException') return 'That email and password don’t match.';
     if (c === 'UsernameExistsException') return 'An account with this email already exists. Sign in instead.';
     if (c === 'InvalidPasswordException') return 'Password needs at least 10 characters with upper and lower case letters and a number.';
-    if (c === 'CodeMismatchException') return 'That code isn’t right. Check the email and try again.';
+    if (c === 'CodeMismatchException') return CODE_NOT_RIGHT;
     if (c === 'ExpiredCodeException') return 'That code has expired. Request a new one.';
     if (c === 'LimitExceededException' || c === 'TooManyRequestsException') return 'Too many attempts. Wait a few minutes and try again.';
     if (c === 'InvalidParameterException') return err.message || 'Check what you entered and try again.';
@@ -4438,7 +4443,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   });
   $('cfSubmit').addEventListener('click', function () {
     var code = $('cfCode').value.trim(), btn = this;
-    if (!/^\d{4,8}$/.test(code)) return acctError({ message: 'Enter the code from the email.' });
+    if (!/^\d{4,8}$/.test(code)) return acctError({ message: code ? CODE_NOT_RIGHT : 'Enter the code from the email.' });
     busy(btn, true);
     auth.confirm(acct.email, code).then(function () {
       $('cfCode').value = '';
@@ -4454,7 +4459,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   });
   $('rsSubmit').addEventListener('click', function () {
     var code = $('rsCode').value.trim(), pw = $('rsPassword').value, btn = this;
-    if (!/^\d{4,8}$/.test(code)) return acctError({ message: 'Enter the code from the email.' });
+    if (!/^\d{4,8}$/.test(code)) return acctError({ message: code ? CODE_NOT_RIGHT : 'Enter the code from the email.' });
     if (!PASSWORD_RE.test(pw)) return acctError({ code: 'InvalidPasswordException' });
     busy(btn, true);
     auth.resetPassword(acct.email, code, pw).then(function () {
@@ -4607,8 +4612,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   function connMeta(c) {
     var bits = [];
-    if (c.startedOn) bits.push('since ' + fmtIso(c.startedOn));
-    if (c.endedOn) bits.push('ended ' + fmtIso(c.endedOn));
+    if (c.startedOn) bits.push('Since ' + fmtIso(c.startedOn));
+    if (c.endedOn) bits.push('Ended ' + fmtIso(c.endedOn));
     bits.push(c.standing === 'secondary' ? 'Secondary' : 'Primary');
     bits.push(c.connectionType === 'group' ? 'Group' : 'Individual');
     return bits.join(' · ');
@@ -4851,7 +4856,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('svInvEmail').value = ''; $('svInvSince').value = ''; $('svInvWeek').value = '1'; $('svInvStatus').textContent = ''; $('svInvSend').disabled = false;
     inv = { standing: 'primary', type: 'individual' }; renderInviteChips();
     renderSiteChecks($('svInvSites'), state.sites.filter(function (x) { return x.primary; }).map(function (x) { return x.id; }), 'inv');
-    $('svInvSitesHint').textContent = state.sites.length ? 'Where this supervisee works with you. Each hour they log under you carries the site.' : 'No sites yet. Add them under Settings, Your sites; the connection can get its sites later.';
+    $('svInvSitesHint').textContent = state.sites.length ? 'Where this supervisee works with you. Each hour they log under you carries the site.' : 'You can send this request without a site and add sites later under Settings, Your sites.';
     openSheet('sheet-sv-invite'); setTimeout(function () { $('svInvEmail').focus(); }, 50);
   }
   function renderInviteChips() {
@@ -6165,7 +6170,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   function renderNotifications() {
     var p = accountProfiles();
     EMAIL_KINDS.forEach(function (k) { document.querySelector('#sheet-notif [data-email="' + k + '"]').checked = !!notif.emails[k]; });
-    $('ntEmailNote').textContent = 'Sent to ' + (session ? session.email : 'your email address') + '. What an email tells you is also in the app, whether the email is switched on or not.';
+    $('ntEmailNote').textContent = 'Emails go to ' + (session ? session.email : 'your email address') + '. Everything an email tells you is also shown in the app, whether the email is on or off.';
     $('ntOwnPanel').hidden = !p.supervisee; $('ntSvPanel').hidden = !p.supervisor;
     $('ntOwn').innerHTML = reminderEditorHtml(notif.ownReminderDays, 'own', 'No reminders of your own. Nothing is sent.');
     $('ntSv').innerHTML = reminderEditorHtml(notif.superviseeReminderDays, 'sv', 'No reminders set. Nothing is sent to your supervisees.');
@@ -7939,7 +7944,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     $('cvBody').innerHTML = html;
     $('cvNote').value = ''; $('cvNoteOut').textContent = '';
     $('cvApprove').textContent = approveWords(r); $('cvApprove').disabled = open; $('cvDecline').disabled = false; $('cvWithdraw').disabled = false;
-    $('cvFine').textContent = add ? 'Approving adds the session to ' + name + '’s logbook under you, with your name and the date in its history.' : 'Approving changes the entry as shown. The change is in the entry’s history with your name and the date.';
+    $('cvFine').textContent = add ? 'When you approve, the session is added to ' + name + '’s logbook under you, with your name and the date in its history.' : 'When you approve, the entry changes as shown. The change is in the entry’s history with your name and the date.';
     $('cvActions').hidden = !(sup && pending); $('cvMine').hidden = !(!sup && pending);
     openSheet('sheet-chgreview');
   }
