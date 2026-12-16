@@ -3508,9 +3508,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   function csvText(entries) {
     function q(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
-    var rows = [['date', 'type', 'subcategory', 'minutes', 'hours', 'format', 'client_code', 'note']];
+    /* supervisor is the name on the card, the form Import reads back; site is the name the app shows for it */
+    var rows = [['date', 'type', 'subcategory', 'minutes', 'hours', 'format', 'client_code', 'note', 'supervisor', 'site']];
     (entries || state.entries).slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.created || 0) - (b.created || 0); }).forEach(function (e) {
-      rows.push([e.date, catName(e.cat), e.sub || '', e.minutes, hrs(e.minutes), e.modality && MOD_BY_ID[e.modality] ? MOD_BY_ID[e.modality].label : '', e.client || '', e.note || '']);
+      rows.push([e.date, catName(e.cat), e.sub || '', e.minutes, hrs(e.minutes), e.modality && MOD_BY_ID[e.modality] ? MOD_BY_ID[e.modality].label : '', e.client || '', e.note || '', (supervisor(e.sup) || {}).name || '', e.site && site(e.site) ? siteDisplayName(site(e.site)) : '']);
     });
     return rows.map(function (r) { return r.map(q).join(','); }).join('\n');
   }
@@ -4511,7 +4512,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   var meAsk = false;
   function renderMe() {
     var st = syncStatus(), p = accountProfiles();
-    var sides = p.supervisee && p.supervisor ? 'A logbook and supervising' : p.supervisor ? 'Supervising' : 'A logbook';
+    /* every side the account has, in the order of the side buttons */
+    var has = []; if (p.supervisee) has.push('a logbook'); if (p.supervisor) has.push('supervising'); if (p.ce) has.push('continuing education');
+    var sides = !has.length ? 'Not set up yet' : has.length < 3 ? has.join(' and ') : has[0] + ', ' + has[1] + ' and ' + has[2];
+    sides = sides.charAt(0).toUpperCase() + sides.slice(1);
     $('meFacts').innerHTML = [['Signed in as', session ? session.email : ''], ['Name', state.name || 'Not set yet'], ['This account has', sides], ['Sync', st.text]]
       .map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
     $('meSignOut').hidden = meAsk; $('meConfirm').hidden = !meAsk;
@@ -8401,8 +8405,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
        starts before the first view so a brand-new login's first request is one request, not two */
     var boot = syncNow('boot');
     showView(location.hash.replace('#', ''));
-    /* with the account heard from, the page is settled again: it may belong to a side this login does not have */
-    var settle = function () { if (needsSetup()) openSetup(); else showView(location.hash.replace('#', '')); };
+    /* with the account heard from, the page is settled again: it may belong to a side this login does not have.
+       A session that ended during this sync is waiting at Sign in; set-up comes after signing in again */
+    var settle = function () { if (!signedIn()) return; if (needsSetup()) openSetup(); else showView(location.hash.replace('#', '')); };
     boot.then(settle, settle);
   } else { showView(location.hash.replace('#', '')); scheduleSync(200); }
 })();
