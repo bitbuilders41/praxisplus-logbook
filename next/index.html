@@ -374,6 +374,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .fine{font-size:13.5px;color:var(--ink-2);line-height:1.5}
 .fine + .fine{margin-top:8px}
 .fine.warn-line{color:var(--danger);font-weight:500}
+/* a required box carries a red star in its top right corner; a line at the top of the form says what the star means */
+input[data-req][data-req],textarea[data-req][data-req]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1v10M1.7 3.5l8.6 5M10.3 3.5l-8.6 5' stroke='%23D64541' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px top 8px;background-size:8px 8px}
+.req-note{font-size:13px;color:var(--ink-2);margin:0 0 8px 2px}
+.req-note b{color:#D64541;font-weight:700;font-size:15px}
 .pw-rules{margin:2px 0 0 22px;padding:0;font-size:13.5px;color:var(--ink-2);line-height:1.6}
 .acct-pane .pw-toggle{align-self:flex-start;min-height:32px;font-size:13.5px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -998,8 +1002,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   <section class="panel">
     <div class="panel-head"><h2>Supervisor profile</h2></div>
     <div class="inline-field"><label for="svName">Name</label><input type="text" id="svName" placeholder="Your name" autocomplete="name" maxlength="60"></div>
-    <div class="inline-field"><label for="svCred">Credentials</label><input type="text" id="svCred" placeholder="For example LPC-S, LCSW" maxlength="120"></div>
-    <div class="inline-field"><label for="svLicense">License number</label><input type="text" id="svLicense" placeholder="As it appears on your license" maxlength="60"></div>
+    <div class="inline-field"><label for="svCred">Credentials</label><input type="text" id="svCred" data-req placeholder="For example LPC-S, LCSW" maxlength="120"></div>
+    <div class="inline-field"><label for="svLicense">License number</label><input type="text" id="svLicense" data-req placeholder="As it appears on your license" maxlength="60"></div>
     <p class="fine">Shown to the supervisees you connect with. The license number is shown as you entered it. Praxis Plus does not verify it.</p>
   </section>
   </div>
@@ -1148,7 +1152,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <fieldset class="f"><legend>Type of hours</legend>
       <div class="group" id="catList" role="radiogroup"></div>
       <div class="other-box" id="otherBox" hidden>
-        <input type="text" id="otherName" placeholder="Name for this type, for example Triadic supervision" maxlength="40" autocomplete="off">
+        <input type="text" id="otherName" data-req placeholder="Name for this type, for example Triadic supervision" maxlength="40" autocomplete="off">
         <p class="fine" style="margin-top:6px">A new type is tracked on its own. You can set a target for it, or move its entries into another type later, in Settings.</p>
       </div>
     </fieldset>
@@ -1168,7 +1172,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <fieldset class="f"><legend>Date</legend>
       <div class="group fields">
         <div class="chips" id="dateQuick" style="padding-top:0"></div>
-        <input type="date" id="dateInput" aria-label="Session date">
+        <input type="date" id="dateInput" data-req aria-label="Session date">
         <div id="moreDates" class="more-dates"></div>
         <button type="button" class="secondary" id="addDate" style="margin-top:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Repeat on another date</button>
         <p class="fine" id="addDateHint" style="margin-top:6px">Saves this same entry on every date you add, for example the same session each week.</p>
@@ -1179,7 +1183,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <div class="group fields stack-fields">
         <select id="supSelect" aria-label="Supervisor"></select>
         <div class="stack-fields" id="supNewBox" hidden>
-          <input type="text" id="supNewName" placeholder="Supervisor's name" maxlength="60" autocomplete="off">
+          <input type="text" id="supNewName" data-req placeholder="Supervisor's name" maxlength="60" autocomplete="off">
           <input type="text" id="supNewCred" placeholder="Credentials or license number" maxlength="60" autocomplete="off">
           <p class="fine">Saved to your supervisor list and made current. Each entry keeps the supervisor it was logged under.</p>
         </div>
@@ -1201,7 +1205,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <p class="notice" id="logChangeLead"></p>
       <fieldset class="f"><legend>Why this is needed</legend>
         <div class="group fields stack-fields">
-          <textarea id="logChangeReason" placeholder="What was wrong, or why the session was missed. Your supervisor sees this." maxlength="500"></textarea>
+          <textarea id="logChangeReason" data-req placeholder="What was wrong, or why the session was missed. Your supervisor sees this." maxlength="500"></textarea>
         </div>
       </fieldset>
       <button class="primary" id="logChangeSend">Send for approval</button>
@@ -1217,7 +1221,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <fieldset class="f" id="msDayField"><legend>Date</legend>
         <div class="group fields">
           <div class="chips" id="msDateQuick" style="padding-top:0"></div>
-          <input type="date" id="msDate" aria-label="Date of the sessions">
+          <input type="date" id="msDate" data-req aria-label="Date of the sessions">
         </div>
       </fieldset>
       <fieldset class="f" id="msWeekField"><legend>Week</legend>
@@ -1267,7 +1271,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <fieldset class="f"><legend>Add a type</legend>
       <div class="group fields">
         <div class="cc-add" style="margin-top:0">
-          <input type="text" id="newCatName" placeholder="Name, for example EMDR training" maxlength="40" autocomplete="off">
+          <input type="text" id="newCatName" data-req placeholder="Name, for example EMDR training" maxlength="40" autocomplete="off">
           <button type="button" id="newCatAdd">Add</button>
         </div>
         <p class="fine" style="margin-top:8px">Use this for another kind of hours you want counted on its own, for example EMDR training hours. After adding it, set its target and whether it counts toward your total.</p>
@@ -1286,7 +1290,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <fieldset class="f"><legend id="newSupLegend">Add a supervisor</legend>
       <div class="group fields stack-fields">
         <p class="fine" id="newSupHint" hidden></p>
-        <input type="text" id="newSupName" placeholder="Name" maxlength="60" autocomplete="off">
+        <input type="text" id="newSupName" data-req placeholder="Name" maxlength="60" autocomplete="off">
         <input type="text" id="newSupCred" placeholder="Credentials or license number" maxlength="60" autocomplete="off">
         <label class="lab">Supervising you since<input type="date" id="newSupSince"></label>
         <input type="email" id="newSupEmail" placeholder="Their email, to connect (optional)" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false">
@@ -1326,8 +1330,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     </div>
     <div class="acct-pane" id="acct-signin" hidden>
       <div class="group fields stack-fields">
-        <input type="email" id="siEmail" placeholder="Email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false">
-        <input type="password" id="siPassword" placeholder="Password" autocomplete="current-password">
+        <input type="email" id="siEmail" data-req placeholder="Email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false">
+        <input type="password" id="siPassword" data-req placeholder="Password" autocomplete="current-password">
       </div>
       <button type="button" class="link-btn pw-toggle" data-pw="siPassword" aria-pressed="false">Show password</button>
       <button class="primary" id="siSubmit">Sign in</button>
@@ -1335,9 +1339,9 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     </div>
     <div class="acct-pane" id="acct-create" hidden>
       <div class="group fields stack-fields">
-        <input type="email" id="crEmail" placeholder="Email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false">
-        <input type="password" id="crPassword" placeholder="Password" autocomplete="new-password">
-        <input type="password" id="crPassword2" placeholder="Password again" autocomplete="new-password">
+        <input type="email" id="crEmail" data-req placeholder="Email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false">
+        <input type="password" id="crPassword" data-req placeholder="Password" autocomplete="new-password">
+        <input type="password" id="crPassword2" data-req placeholder="Password again" autocomplete="new-password">
       </div>
       <ul class="pw-rules"><li>At least 10 characters</li><li>Upper and lower case letters</li><li>A number</li></ul>
       <button type="button" class="link-btn pw-toggle" data-pw="crPassword,crPassword2" aria-pressed="false">Show passwords</button>
@@ -1352,7 +1356,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <div class="acct-pane" id="acct-confirm" hidden>
       <p class="fine">We emailed a code to <b id="confirmWho"></b>. Enter it here to confirm your address. Check the junk folder if it does not arrive within a minute.</p>
       <div class="group fields stack-fields">
-        <input type="text" id="cfCode" placeholder="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+        <input type="text" id="cfCode" data-req placeholder="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
       </div>
       <button class="primary" id="cfSubmit">Confirm</button>
       <button class="link-btn" id="cfResend">Send a new code</button>
@@ -1360,15 +1364,15 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <div class="acct-pane" id="acct-forgot" hidden>
       <p class="fine">Enter the email address of your account and we will send a code to set a new password.</p>
       <div class="group fields stack-fields">
-        <input type="email" id="fpEmail" placeholder="Email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false">
+        <input type="email" id="fpEmail" data-req placeholder="Email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false">
       </div>
       <button class="primary" id="fpSubmit">Send code</button>
     </div>
     <div class="acct-pane" id="acct-reset" hidden>
       <p class="fine">Enter the code we emailed to <b id="resetWho"></b> and choose a new password.</p>
       <div class="group fields stack-fields">
-        <input type="text" id="rsCode" placeholder="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
-        <input type="password" id="rsPassword" placeholder="New password" autocomplete="new-password">
+        <input type="text" id="rsCode" data-req placeholder="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+        <input type="password" id="rsPassword" data-req placeholder="New password" autocomplete="new-password">
       </div>
       <button class="primary" id="rsSubmit">Set new password</button>
     </div>
@@ -1383,7 +1387,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <p class="fine" id="suIntro">A minute of setup so everything is attributed correctly. All of this can be changed later in Settings.</p>
     <fieldset class="f"><legend>You</legend>
       <div class="group fields stack-fields">
-        <input type="text" id="suName" placeholder="Your name" maxlength="60" autocomplete="name">
+        <input type="text" id="suName" data-req placeholder="Your name" maxlength="60" autocomplete="name">
         <label class="switch" id="suRoleLogRow"><span>I log my own clinical hours</span><input type="checkbox" id="suRoleLog" checked><i class="sw-ctl"></i></label>
         <label class="switch" id="suRoleSupRow"><span>I supervise other people's hours</span><input type="checkbox" id="suRoleSup"><i class="sw-ctl"></i></label>
         <label class="switch" id="suRoleCeRow"><span>I track my continuing education</span><input type="checkbox" id="suRoleCe"><i class="sw-ctl"></i></label>
@@ -1408,8 +1412,8 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     </div>
     <fieldset class="f" id="suSupFields" hidden><legend>Your own credentials, as a supervisor</legend>
       <div class="group fields stack-fields">
-        <input type="text" id="suCred" placeholder="Your credentials, for example LPC-S" maxlength="120" autocomplete="off">
-        <input type="text" id="suLicense" placeholder="Your license number" maxlength="60" autocomplete="off">
+        <input type="text" id="suCred" data-req placeholder="Your credentials, for example LPC-S" maxlength="120" autocomplete="off">
+        <input type="text" id="suLicense" data-req placeholder="Your license number" maxlength="60" autocomplete="off">
         <p class="fine">These are your own, not your supervisor's. They are shown to the supervisees you connect with. The license number is shown as you entered it. Praxis Plus does not verify it.</p>
       </div>
     </fieldset>
@@ -1486,7 +1490,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <p class="fine">The request goes to the email address they use for Praxis Plus; it waits for them if they have not signed up yet. Once they accept, you see the hours they log under you and nothing else in their logbook.</p>
     <fieldset class="f"><legend>Supervisee</legend>
       <div class="group fields stack-fields">
-        <input type="email" id="svInvEmail" placeholder="Their email" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false">
+        <input type="email" id="svInvEmail" data-req placeholder="Their email" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false">
       </div>
     </fieldset>
     <fieldset class="f"><legend>Supervision</legend>
@@ -1576,7 +1580,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <p class="fine">They get the request when they sign in to Praxis Plus with this address. Once they accept, they can see the hours you log under this card, with the type, subcategory, site, client code and note of each entry. They cannot change or delete anything.</p>
     <fieldset class="f"><legend>Supervisor's email</legend>
       <div class="group fields stack-fields">
-        <input type="email" id="cnEmail" placeholder="Email" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false">
+        <input type="email" id="cnEmail" data-req placeholder="Email" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false">
       </div>
     </fieldset>
     <fieldset class="f"><legend>Supervising you since (optional)</legend>
@@ -1627,13 +1631,13 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
         <div class="sig-tools"><span>Signature</span><button type="button" data-clear="sigWeek">Clear</button></div>
         <button class="primary" id="wdSign">Sign and lock this week</button>
         <div class="stack-fields" style="margin-top:16px">
-          <textarea id="wdReturnNote" placeholder="What should be fixed? The supervisee sees this note." maxlength="1000"></textarea>
+          <textarea id="wdReturnNote" data-req placeholder="What should be fixed? The supervisee sees this note." maxlength="1000"></textarea>
           <button class="secondary" id="wdReturn">Return to supervisee</button>
         </div>
       </div>
       <div id="wdReopenBox" hidden>
         <div class="stack-fields">
-          <textarea id="wdReopenReason" placeholder="Why does this week need to be reopened? The supervisee sees this." maxlength="1000"></textarea>
+          <textarea id="wdReopenReason" data-req placeholder="Why does this week need to be reopened? The supervisee sees this." maxlength="1000"></textarea>
           <button class="danger" id="wdReopen">Reopen this week</button>
         </div>
         <div class="confirm stop" id="wdReopenConfirm" hidden>
@@ -1660,7 +1664,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <p class="fine">This entry is logged under a supervisor who is connected to your account, so deleting it needs their approval. They see the entry and your reason, and approve or decline. Until they answer, the entry stays in your logbook marked as requested and cannot be changed.</p>
     <fieldset class="f"><legend>Reason</legend>
       <div class="group fields stack-fields">
-        <textarea id="drReason" placeholder="Why should this entry be deleted? Your supervisor sees this." maxlength="500"></textarea>
+        <textarea id="drReason" data-req placeholder="Why should this entry be deleted? Your supervisor sees this." maxlength="500"></textarea>
       </div>
     </fieldset>
     <button class="primary" id="drSend">Send request</button>
@@ -1734,7 +1738,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <p class="notice" id="seLinked" hidden style="margin-bottom:0"></p>
     <fieldset class="f"><legend>Site</legend>
       <div class="group fields stack-fields">
-        <input type="text" id="seName" placeholder="Name, for example Riverside Counseling Center" maxlength="120" autocomplete="off">
+        <input type="text" id="seName" data-req placeholder="Name, for example Riverside Counseling Center" maxlength="120" autocomplete="off">
         <input type="text" id="seStreet" placeholder="Street address (optional)" maxlength="160" autocomplete="off">
         <input type="text" id="seCity" placeholder="City" maxlength="80" autocomplete="off">
         <div class="two" style="display:flex;gap:10px"><input type="text" id="seState" placeholder="State" maxlength="40" autocomplete="off" style="flex:1"><input type="text" id="seZip" placeholder="ZIP" maxlength="12" inputmode="numeric" autocomplete="off" style="flex:1"></div>
@@ -1968,7 +1972,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <section class="panel" id="emAddPanel">
       <div class="panel-head"><h2>Add an address</h2></div>
       <p class="fine" style="margin-bottom:10px">A supervisor or a supervisee may send you a request at another address of yours, such as a school or a work address. Add it here and confirm it with the code sent to it, and requests typed with that address reach this account. Notices and reminders keep going to the address you sign in with.</p>
-      <input type="email" id="emNew" placeholder="Another address of yours" aria-label="Another address of yours" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" style="margin:0 0 6px">
+      <input type="email" id="emNew" data-req placeholder="Another address of yours" aria-label="Another address of yours" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" style="margin:0 0 6px">
       <button class="primary" id="emAdd">Send the code</button>
     </section>
     <p class="fine" id="emLimit" hidden>An account holds up to five more addresses. Remove one to add another.</p>
@@ -1983,12 +1987,12 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     <section class="panel">
       <p class="fine" id="ccIntro" style="margin-bottom:12px"></p>
       <div class="ce-form">
-        <label class="lab">Name<input type="text" id="ccName" placeholder="Such as LPC, Colorado" maxlength="120" autocomplete="off"></label>
+        <label class="lab">Name<input type="text" id="ccName" data-req placeholder="Such as LPC, Colorado" maxlength="120" autocomplete="off"></label>
         <div class="grid2">
-          <label class="lab">Cycle starts<input type="date" id="ccFrom"></label>
-          <label class="lab">Cycle ends<input type="date" id="ccUntil"></label>
+          <label class="lab">Cycle starts<input type="date" id="ccFrom" data-req></label>
+          <label class="lab">Cycle ends<input type="date" id="ccUntil" data-req></label>
         </div>
-        <label class="lab">Hours it asks for<input type="number" id="ccHours" inputmode="decimal" min="0" step="0.25" placeholder="Such as 40"></label>
+        <label class="lab">Hours it asks for<input type="number" id="ccHours" data-req inputmode="decimal" min="0" step="0.25" placeholder="Such as 40"></label>
         <p class="ce-topics-head">Hours that have to be on a topic</p>
         <p class="fine" style="margin:-6px 0 0">Such as ethics. These are part of the total, not on top of it. Leave this empty if there are none.</p>
         <div id="ccTopics"></div>
@@ -2009,10 +2013,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   <div class="sheet-body wrap">
     <section class="panel">
       <div class="ce-form">
-        <label class="lab">Course title<input type="text" id="crsName" maxlength="200" autocomplete="off"></label>
+        <label class="lab">Course title<input type="text" id="crsName" data-req maxlength="200" autocomplete="off"></label>
         <div class="grid2">
-          <label class="lab">Date completed<input type="date" id="crsDate"></label>
-          <label class="lab">Hours<input type="number" id="crsHours" inputmode="decimal" min="0" step="0.25"></label>
+          <label class="lab">Date completed<input type="date" id="crsDate" data-req></label>
+          <label class="lab">Hours<input type="number" id="crsHours" data-req inputmode="decimal" min="0" step="0.25"></label>
         </div>
         <label class="lab">Topic (optional)<input type="text" id="crsTopic" list="crsTopics" maxlength="60" autocomplete="off" placeholder="Such as Ethics"></label>
         <datalist id="crsTopics"></datalist>
@@ -2069,7 +2073,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
       <p class="fine" style="margin-bottom:12px">A copy of your license, a certificate, or another file you want kept with your account. Files are stored encrypted, and only you can open what you add here. <span id="dcTakes"></span></p>
       <div class="dc-form">
         <div class="seg lg" id="dcKind" role="group" aria-label="Kind of document"><button type="button" data-kind="license" aria-pressed="true">License</button><button type="button" data-kind="certificate" aria-pressed="false">Certificate</button><button type="button" data-kind="other" aria-pressed="false">Other</button></div>
-        <input type="text" id="dcName" placeholder="Name, such as LPC license" aria-label="Name of the document" maxlength="120" autocomplete="off">
+        <input type="text" id="dcName" data-req placeholder="Name, such as LPC license" aria-label="Name of the document" maxlength="120" autocomplete="off">
         <div class="grid2">
           <label class="lab">Valid from (optional)<input type="date" id="dcFrom"></label>
           <label class="lab">Valid until (optional)<input type="date" id="dcUntil"></label>
@@ -2108,7 +2112,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     </section>
     <section class="panel" id="soAskPanel" hidden>
       <div class="panel-head"><h2>Ask for sign-off</h2></div>
-      <label class="lab">Your supervisor's email address<input type="email" id="soEmail" maxlength="254" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@example.com"></label>
+      <label class="lab">Your supervisor's email address<input type="email" id="soEmail" data-req maxlength="254" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@example.com"></label>
       <div class="so-pick" id="soPickRow" hidden><span id="soPickText"></span><button type="button" class="btn-sm" id="soPickAll">Select all</button></div>
       <div id="soWeeks"></div>
       <p class="fine" id="soLockNote" hidden style="margin-top:10px">The hours in the weeks you send are locked until your supervisor answers or you withdraw the request. A week they sign stays locked.</p>
@@ -3845,6 +3849,11 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     var name = $('suName').value.trim().slice(0, 60); var r = setupRoles();
     if (!name) { $('suStatus').textContent = 'Enter your name to continue.'; $('suName').focus(); return; }
     if (!r.log && !r.sup && !r.ce) { $('suStatus').textContent = 'Choose at least one: logging your own hours, supervising, or continuing education.'; return; }
+    /* asked for when the supervising side is being set up here; they are recorded with every week this person signs */
+    if (r.sup && $('suCred').offsetParent !== null) {
+      if (!$('suCred').value.trim()) { $('suStatus').textContent = 'Enter your credentials to continue.'; $('suCred').focus(); return; }
+      if (!$('suLicense').value.trim()) { $('suStatus').textContent = 'Enter your license number to continue.'; $('suLicense').focus(); return; }
+    }
     var supName = $('suSupName').value.trim().slice(0, 60);
     var supEmail = r.log ? $('suSupEmail').value.trim().toLowerCase() : '';
     if (r.log && !supName && supEmail) { $('suStatus').textContent = 'Enter your supervisor\u2019s name to send them the request, or clear their email.'; $('suSupName').focus(); return; }
@@ -5070,6 +5079,10 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   }
   function queueSupervisorProfile() {
     var cur = (sync.me && sync.me.supervisorProfile) || { credentials: '', licenseNumber: '' };
+    /* both are required: a box that was emptied goes back to what is on file, and one that was never filled is asked for */
+    if (!$('svCred').value.trim() && cur.credentials) $('svCred').value = cur.credentials;
+    if (!$('svLicense').value.trim() && cur.licenseNumber) $('svLicense').value = cur.licenseNumber;
+    if (!$('svCred').value.trim() || !$('svLicense').value.trim()) { toast(!$('svCred').value.trim() ? 'Your credentials are required' : 'Your license number is required'); return; }
     sync.pendingSupervisorProfile = { credentials: $('svCred').value.trim().slice(0, 120), licenseNumber: $('svLicense').value.trim().slice(0, 60) };
     if (sync.pendingSupervisorProfile.credentials === cur.credentials && sync.pendingSupervisorProfile.licenseNumber === cur.licenseNumber) sync.pendingSupervisorProfile = null;
     saveSync(); scheduleSync(400); toast('Saved');
@@ -5442,7 +5455,11 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
   $('wdSubmitNo').addEventListener('click', function () { wd.ask = null; renderWeekSheet(); });
   $('wdSubmitYes').addEventListener('click', function () { runWeekAction('submit', null, 'Week submitted for sign-off'); });
   $('wdSign').addEventListener('click', function () {
-    var btn = this; if (wd.busy) return; btn.disabled = true;
+    var btn = this; if (wd.busy) return;
+    /* the signature carries the supervisor's credentials and license number, so a profile without them cannot sign */
+    var prof = sync.pendingSupervisorProfile || (sync.me && sync.me.supervisorProfile) || {};
+    if (!prof.credentials || !prof.licenseNumber) { weekError('Add your credentials and license number under Settings, Supervisor profile, before you sign. They are recorded with the week.'); return; }
+    btn.disabled = true;
     var mine = wd; wd.busy = true; weekError(''); $('wdNote').textContent = 'Signing…';
     weekAction('sign', { signatureImage: pads.sigWeek.image() }).then(function () { btn.disabled = false; mine.busy = false; $('wdNote').textContent = ''; toast('Week signed'); }, function (err) { btn.disabled = false; mine.busy = false; $('wdNote').textContent = ''; weekError(weekMessage(err)); });
   });
@@ -8446,6 +8463,17 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
     joinAs = '';
     try { var e = decodeURIComponent(m[1]).trim().toLowerCase(); if (e.length <= 254 && validEmail(e)) joinAs = e; } catch (err) { joinAs = ''; }
     try { history.replaceState(null, '', location.pathname + location.search); } catch (err2) { location.hash = ''; }
+  })();
+  /* every form with a required box gets one line that says what the red star means: at the top of a sheet or an account pane, and on a page just above the group the box is in */
+  (function () {
+    var boxes = document.querySelectorAll('[data-req]');
+    for (var i = 0; i < boxes.length; i++) {
+      var el = boxes[i], form = el.closest('.acct-pane') || el.closest('.sheet'), group = el.closest('.group, fieldset') || el;
+      var home = form ? (form.classList.contains('sheet') ? (form.querySelector('.sheet-body') || form) : form) : group.parentNode;
+      if (!home || home.querySelector('.req-note')) continue;
+      var p = document.createElement('p'); p.className = 'req-note'; p.innerHTML = '<b>*</b> Required';
+      home.insertBefore(p, form ? home.firstElementChild : group);
+    }
   })();
   if (!signedIn() && joinAs !== null) {
     showView('');
