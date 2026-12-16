@@ -363,6 +363,8 @@ input[type="date"]{line-height:1.3}
 textarea{min-height:80px;resize:vertical}
 input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .stack-fields{display:flex;flex-direction:column;gap:10px}
+#logRequestChange{margin:12px 0 0}
+#logOne.ro{opacity:.55}
 .primary{height:54px;background:var(--brand);color:var(--on-brand);border-radius:12px;font-size:16px;font-weight:600;width:100%;margin-top:6px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .primary svg{width:20px;height:20px}
 .primary:active{opacity:.9}
@@ -1143,6 +1145,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
     <p class="notice" id="logLocked" hidden style="margin-bottom:0"></p>
     <p class="notice" id="logPendingDel" hidden style="margin-bottom:0"></p>
     <p class="notice" id="logPendingChg" hidden style="margin-bottom:0"></p>
+    <button type="button" class="primary" id="logRequestChange" hidden>Request a change</button>
     <div class="seg lg log-mode" id="logMode" role="group" aria-label="What to log">
       <button type="button" data-mode="one" aria-pressed="true">One session</button>
       <button type="button" data-mode="day" aria-pressed="false">A day</button>
@@ -2889,6 +2892,23 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
     $('logDelete').hidden = !original || !!pending || !!waiting || !!covering || removable;
     $('logRequestDelete').hidden = !original || !!pending || !!waiting || !(covering || removable) || !!(covering && covering.supervisor && covering.supervisor.accountDeleted);
     $('logRequestDelete').disabled = false;
+    /* an entry in a week that is locked opens to read: nothing can be typed until Request a change is tapped */
+    var reading = !!ask && ask.kind === 'edit' && !form.requesting;
+    $('logRequestChange').hidden = !reading;
+    if (reading) {
+      $('logChangeBox').hidden = true; $('logLocked').hidden = false;
+      $('logLocked').innerHTML = '<b>This week ' + lockWords(ask.lock).state + '</b> and is locked. The entry is shown as it stands. To correct it, tap Request a change: ' + esc(ask.lock.who) + (ask.lock.outside ? ' gets a link by email and approves the change before it is made.' : ' approves the change before it is made.');
+    }
+    if (ask && ask.kind === 'edit') $('logTitle').textContent = reading ? 'Entry' : 'Request a change';
+    var boxes = $('logOne').querySelectorAll('#catList button, #otherName, #subSelect, #durMinus, #durMin, #durPlus, #durPresets button, #dateQuick button, #dateInput, #moreDates input, #moreDates button, #addDate, #modList button, #clientInput, #noteInput');
+    for (var bi = 0; bi < boxes.length; bi++) {
+      if (reading) { boxes[bi].disabled = true; boxes[bi].setAttribute('data-ro', '1'); }
+      else if (boxes[bi].hasAttribute('data-ro')) { boxes[bi].disabled = false; boxes[bi].removeAttribute('data-ro'); }
+    }
+    if (reading) $('siteSelect').disabled = true;
+    /* greyed while it can only be read */
+    $('logOne').classList.toggle('ro', reading);
+    var star = $('sheet-log').querySelector('.req-note'); if (star) star.hidden = reading;
   }
   /* the site comes from the supervisor card: one site, set without asking; several, a choice; none, no site */
   /* the sites a supervisor card covers are the choices; a card that covers none offers all of the person's sites */
@@ -3002,6 +3022,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
     var r = changeById(b.dataset.chgView); if (r) openChangeReview(r);
   });
   $('logHistory').addEventListener('click', function () { if (form && form.id) openHistory(entryUuid(form.id)); });
+  $('logRequestChange').addEventListener('click', function () { if (!form) return; form.requesting = true; renderForm(); });
   $('btnLog').addEventListener('click', function () { openLog(null); });
 
   /* ---------- log a day or a week ---------- */
@@ -5247,6 +5268,15 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
   }
 
   /* --- the dashboard: what needs the supervisee's attention --- */
+  /* a signed week is said on the dashboard until it is put away with Got it; which ones were put away is kept on the device */
+  var signedSeen = {};
+  try { signedSeen = JSON.parse(localStorage.getItem('praxisplus.signedSeen') || '{}') || {}; } catch (e) { signedSeen = {}; }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-week-seen]') : null; if (!b) return;
+    signedSeen[b.getAttribute('data-week-seen')] = 1;
+    try { localStorage.setItem('praxisplus.signedSeen', JSON.stringify(signedSeen)); } catch (e) { /* storage unavailable */ }
+    renderAll();
+  });
   function weekNoticesHtml(after) {
     var html = '';
     conns.filter(function (c) { return c.role === 'supervisee' && accepted(c); }).forEach(function (c) {
@@ -5257,6 +5287,14 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
         html += '<div' + (after || html ? ' style="margin-top:10px"' : '') + '><b>' + esc(who) + '</b> ' + (w.status === 'returned' ? 'returned' : 'reopened') + ' the week of ' + esc(weekLabel(w.weekStart)) +
           (s.returnNote || s.reopenReason ? ': ' + esc(s.returnNote || s.reopenReason) : '.') +
           '<div class="btns"><button type="button" class="btn-sm fill" data-week="' + w.weekStart + '" data-week-conn="' + c.id + '">Open the week</button></div></div>';
+      });
+      /* signed in the last two weeks and not put away yet; a week signed again after a correction is said by the correction itself */
+      weeksOf(c.id).forEach(function (w) {
+        var s = w.submission || {}, key = c.id + '|' + w.weekStart + '|' + s.signedAt;
+        if (w.status !== 'signed' || !s.signedAt || s.correctionNote || signedSeen[key]) return;
+        if (Date.now() - new Date(s.signedAt).getTime() > 14 * 86400000) return;
+        html += '<div' + (after || html ? ' style="margin-top:10px"' : '') + '><b>' + esc(who) + '</b> signed the week of ' + esc(weekLabel(w.weekStart)) + ' on ' + esc(fmtIso(s.signedAt.slice(0, 10))) + '.' +
+          '<div class="btns"><button type="button" class="btn-sm fill" data-week="' + w.weekStart + '" data-week-conn="' + c.id + '">Open the week</button><button type="button" class="btn-sm" data-week-seen="' + esc(key) + '">Got it</button></div></div>';
       });
       var ready = readyWeeks(c);
       if (ready.length) {
@@ -5641,7 +5679,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
     var e = h.entry;
     $('hiEntry').innerHTML = '<p class="label">Entry</p><div style="font-size:17px;font-weight:600">' + esc(e.categoryName) + (e.subcategoryName ? ' · ' + esc(e.subcategoryName) : '') + '</div>' +
       '<div class="meta" style="margin-top:4px">' + esc(fmtIso(e.entryDate)) + ' · ' + hrs(e.minutes) + ' h' + (e.deletedAt ? ' <span class="pill warn">Deleted</span>' : '') + '</div>';
-    var rows = h.events.slice().reverse().map(function (ev) {
+    var rows = h.events.map(function (ev) {
       var who = ev.actor.userId && ev.actor.userId === sync.userId ? 'You' : ev.actor.displayName, line;
       switch (ev.kind) {
         case 'created': line = '<b>' + esc(who) + '</b> logged this entry.'; break;
@@ -5662,10 +5700,52 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
         case 'change_expired': line = 'The request ran out without an answer.'; break;
         default: line = esc(ev.kind);
       }
-      return '<div class="hist-row"><span class="hi-when">' + esc(fmtWhen(ev.at)) + '</span><span>' + line + '</span></div>';
+      return { at: ev.at, line: line };
     });
-    $('hiList').innerHTML = rows.join('') || '<p class="note">Nothing recorded yet.</p>';
+    var shown = h, draw = function (all) {
+      all.sort(function (x, y) { return x.at < y.at ? 1 : x.at > y.at ? -1 : 0; });
+      $('hiList').innerHTML = all.map(function (r) { return '<div class="hist-row"><span class="hi-when">' + esc(fmtWhen(r.at)) + '</span><span>' + r.line + '</span></div>'; }).join('') || '<p class="note">Nothing recorded yet.</p>';
+    };
+    /* newest first; lines written in the same instant keep the order they always had */
+    var newest = rows.slice().reverse();
+    histShown = shown; draw(newest.slice());
+    /* what happened to the entry's week (sent for sign-off, signed, returned, reopened) belongs in the same list */
+    var c = e.connectionId ? conns.filter(function (x) { return x.id === e.connectionId; })[0] : null;
+    if (!rows.length) return;
+    var first = rows[0].at;
+    if (!c) {
+      /* no connected supervisor: the week may have gone out for sign-off by email, and those requests are on the device */
+      var own = state.entries.filter(function (x) { return sync.ids.entry[x.id] === e.id || String(x.id).toLowerCase() === e.id; })[0];
+      var ws = weekStartFor(e.entryDate, 1), sent = [];
+      (own && own.sup ? signoffsForCard(own.sup) : []).forEach(function (r) {
+        (r.weeks || []).forEach(function (w) {
+          if (w.weekStart !== ws) return;
+          var name = (r.signer && r.signer.name) || r.signerName;
+          sent.push({ at: r.createdAt, line: '<b>You</b> sent the week of ' + esc(weekLabel(ws)) + ' to ' + esc(r.signerName) + ' for sign-off by email.' });
+          if (w.decision === 'approved' && w.decidedAt) sent.push({ at: w.decidedAt, line: '<b>' + esc(name) + '</b> signed the week of ' + esc(weekLabel(ws)) + ' through the email link.' });
+          if (w.decision === 'declined' && w.decidedAt) sent.push({ at: w.decidedAt, line: '<b>' + esc(name) + '</b> declined the week of ' + esc(weekLabel(ws)) + (w.declineNote ? ': “' + esc(w.declineNote) + '”' : '.') });
+        });
+      });
+      sent = sent.filter(function (x) { return x.at >= first; });
+      if (sent.length) draw(newest.concat(sent));
+      return;
+    }
+    var mine = c.role === 'supervisor', sup = mine ? 'You' : personLabel(c.supervisor), see = mine ? personLabel(c.supervisee) : 'You';
+    api('/v1/connections/' + c.id + '/weeks/' + weekStartFor(e.entryDate, c.weekStartDow)).then(function (r) {
+      if (histShown !== shown || !r || !r.week) return;
+      var label = weekLabel(r.week.weekStart), more = [];
+      (r.week.submissions || []).forEach(function (v) {
+        if (v.correctionNote) return; /* a corrected version repeats what the request above it already says */
+        if (v.submittedAt) more.push({ at: v.submittedAt, line: '<b>' + esc(see) + '</b> submitted the week of ' + esc(label) + ' for sign-off.' });
+        if (v.signedAt) more.push({ at: v.signedAt, line: '<b>' + esc(mine ? 'You' : (v.signedName || sup)) + '</b> signed the week of ' + esc(label) + '.' });
+        if (v.returnedAt) more.push({ at: v.returnedAt, line: '<b>' + esc(sup) + '</b> returned the week of ' + esc(label) + (v.returnNote ? ': “' + esc(v.returnNote) + '”' : '.') });
+        if (v.reopenedAt) more.push({ at: v.reopenedAt, line: '<b>' + esc(sup) + '</b> reopened the week of ' + esc(label) + (v.reopenReason ? ': “' + esc(v.reopenReason) + '”' : '.') });
+      });
+      more = more.filter(function (x) { return x.at >= first; });
+      if (more.length) draw(newest.concat(more));
+    }, function () { /* the entry's own history is already shown */ });
   }
+  var histShown = null;
 
   /* ---------- sign-offs in the reports ----------
      The weeks of a period under connected supervisors, and the weeks a supervisor with no account signed
