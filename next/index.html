@@ -376,6 +376,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .fine{font-size:13.5px;color:var(--ink-2);line-height:1.5}
 .fine + .fine{margin-top:8px}
 .fine.warn-line{color:var(--danger);font-weight:500}
+#logTabWarn{background:#FDF3E3;border:1px solid #E8C48A;margin:14px 0 8px}
 /* a required box carries a red star in its top right corner; a line at the top of the form says what the star means */
 input[data-req][data-req],textarea[data-req][data-req]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1v10M1.7 3.5l8.6 5M10.3 3.5l-8.6 5' stroke='%23D64541' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px top 8px;background-size:8px 8px}
 .req-note{font-size:13px;color:var(--ink-2);margin:0 0 8px 2px}
@@ -840,6 +841,11 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
       <p class="week-note" id="weekNote"><i class="dot"></i><span></span></p>
     </div>
   </section>
+  <!-- every week that went to a supervisor, or is ready to go, across all supervisors -->
+  <section class="panel" id="panel-wklogs" hidden>
+    <div class="panel-head"><h2>Weekly logs</h2><button type="button" class="link-btn" id="dashWeeksMore" style="min-height:32px" hidden>Show all</button></div>
+    <div id="dashWeeks"></div>
+  </section>
 
   </div>
   <div class="lane c" id="dashC">
@@ -1214,6 +1220,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
       <button class="primary" id="logChangeSend">Send for approval</button>
       <p class="fine" id="logChangeStatus" role="status" aria-live="polite"></p>
     </div>
+    <p class="notice" id="logTabWarn" role="status" hidden></p>
     <button class="primary" id="logSave">Save entry</button>
     <button class="danger" id="logDelete" hidden>Delete entry</button>
     <button class="danger" id="logRequestDelete" hidden>Request deletion</button>
@@ -2970,6 +2977,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
     return id;
   }
   $('logSave').addEventListener('click', function () {
+    if (tabWarning(this, 'save')) return;
     form.client = $('clientInput').value.trim(); form.note = $('noteInput').value.trim(); form.minutes = Math.min(600, Math.max(1, Math.round(parseInt($('durMin').value, 10) || form.minutes)));
     if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) { toast('Choose a date first'); return; }
     var catId = form.cat;
@@ -3030,12 +3038,52 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
      is saved as an ordinary entry, so totals, weekly logs, sign-off and reports see no difference. */
   var multi = null;
   var MAX_ROWS = 20;
+
+  /* Save belongs to the tab on screen, and on A week to the week on screen. Sessions typed anywhere else in the
+     sheet are not saved with it, so the first tap on Save says so and the second one goes ahead. */
+  var tabWarned = false;
+  function typedElsewhere() {
+    if (!form || form.id || $('logMode').hidden) return { tabs: [], far: 0 };
+    var now = $('logOne').hidden && multi ? multi.mode : 'one', tabs = [], onScreen = {}, wk = 0;
+    if (now !== 'one' && form.touched) tabs.push(plural(1 + form.extraDates.filter(function (d) { return ISO_DATE_RE.test(d); }).length, 'session') + ' on the One session tab');
+    if (!multi) return { tabs: tabs, far: 0 };
+    if (now !== 'day' && multi.dayTouched) tabs.push(plural(multi.rows.length, 'session') + ' on the A day tab');
+    if (now === 'week') multiDays().forEach(function (d) { onScreen[d] = true; });
+    Object.keys(multi.days).forEach(function (d) { if (!onScreen[d]) wk += (multi.days[d] || []).length; });
+    if (wk && now !== 'week') tabs.push(plural(wk, 'session') + ' on the A week tab');
+    return { tabs: tabs, far: now === 'week' ? wk : 0 };
+  }
+  /* true when the warning was just shown, so the caller stops there */
+  function tabWarning(btn, verb) {
+    var t = typedElsewhere(), w = $('logTabWarn');
+    if (tabWarned || (!t.tabs.length && !t.far)) return false;
+    var list = t.tabs.concat(t.far ? [plural(t.far, 'session') + ' in another week'] : []);
+    var one = list.length === 1 && /^1 /.test(list[0]);
+    w.innerHTML = '<b>You also typed ' + esc(list.join(' and ')) + '.</b> ' +
+      (verb === 'send' ? 'Only the session on this tab is sent' : (t.tabs.length ? 'Save only saves the tab you are on' + (t.far ? ', and on A week only the week on screen' : '') : 'Save only saves the week on screen')) +
+      ', so ' + (one ? 'that session is' : 'those sessions are') + ' not saved with it. Tap ' + (verb === 'send' ? 'the button again to send this one only.' : 'Save again to save ' + (t.tabs.length ? 'this tab only.' : 'this week only.'));
+    btn.parentNode.insertBefore(w, btn); w.hidden = false; tabWarned = true;
+    /* the button comes into view with the warning right above it */
+    if (btn.scrollIntoView) btn.scrollIntoView({ block: 'end' });
+    return true;
+  }
+  /* what counts as typed: anything changed on One session, and on A day anything changed in its sessions or their number */
+  ['input', 'change'].forEach(function (kind) {
+    $('logOne').addEventListener(kind, function () { if (form) form.touched = true; }, true);
+    $('msRows').addEventListener(kind, function () { if (multi && multi.mode === 'day') multi.dayTouched = true; }, true);
+  });
+  $('logOne').addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('button') : null;
+    if (form && b && ['logSave', 'logChangeSend', 'logDelete', 'logRequestDelete'].indexOf(b.id) < 0) form.touched = true;
+  }, true);
+  $('msRows').addEventListener('click', function (ev) { if (multi && multi.mode === 'day' && ev.target.closest && ev.target.closest('button')) multi.dayTouched = true; }, true);
   function blankRow(like) {
     if (like) return { cat: like.cat, sub: like.sub, minutes: like.minutes, modality: like.modality, client: '' };
     return { cat: cat('direct') ? 'direct' : (state.categories[0] || {}).id || '', sub: '', minutes: 50, modality: 'in_person', client: '' };
   }
   function showLogMode(mode) {
     var one = mode === 'one';
+    tabWarned = false; $('logTabWarn').hidden = true;
     Array.prototype.forEach.call($('logMode').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === mode)); });
     $('logOne').hidden = !one; $('logMulti').hidden = one;
     if (one) return;
@@ -3192,8 +3240,8 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
       if (last) last.scrollIntoView({ block: 'nearest' });
     }
   });
-  $('msLess').addEventListener('click', function () { if (multi.rows.length > 1) { multi.rows.pop(); renderMulti(); } });
-  $('msMore').addEventListener('click', function () { if (multi.rows.length < MAX_ROWS) { multi.rows.push(blankRow(multi.rows[multi.rows.length - 1])); renderMulti(); } });
+  $('msLess').addEventListener('click', function () { if (multi.rows.length > 1) { multi.rows.pop(); multi.dayTouched = true; renderMulti(); } });
+  $('msMore').addEventListener('click', function () { if (multi.rows.length < MAX_ROWS) { multi.rows.push(blankRow(multi.rows[multi.rows.length - 1])); multi.dayTouched = true; renderMulti(); } });
   $('msDateQuick').addEventListener('click', function (ev) { var b = ev.target.closest('[data-date]'); if (!b) return; multi.date = b.dataset.date; renderMulti(); });
   $('msDate').addEventListener('change', function () { if (ISO_DATE_RE.test(this.value)) { multi.date = this.value; renderMulti(); } });
   $('msSup').addEventListener('change', function () { multi.sup = this.value; multi.site = ''; multi.sitePicked = false; renderMulti(); });
@@ -3203,6 +3251,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
   $('msNextWeek').addEventListener('click', function () { multi.weekOf = iso(addDays(fromIso(multiWeekStart()), 7)); multi.open = {}; renderMulti(); });
   $('msSave').addEventListener('click', function () {
     if (multiBlock() || (multi.sup ? !supervisor(multi.sup) : state.supervisors.length > 0)) return;
+    if (tabWarning(this, 'save')) return;
     var days = multi.mode === 'day' ? [multi.date] : multiDays();
     if (multi.mode === 'day' && !ISO_DATE_RE.test(multi.date)) { toast('Choose a date first'); return; }
     var bad = null, made = [], stamp = Date.now();
@@ -4737,6 +4786,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
   /* --- logbook side: a supervisor asked to connect --- */
   function renderConnNotice() {
     var box = $('connNotice');
+    renderDashWeeks();
     var waiting = conns.filter(function (c) { return c.role === 'supervisee' && c.status === 'requested' && !c.requestedByMe; });
     var asked = conns.filter(function (c) { return c.role === 'supervisor' && c.status === 'requested' && !c.requestedByMe; });
     box.hidden = !waiting.length && !asked.length && !startNoticesHtml(false) && !weekNoticesHtml(false) && !deletionNoticesHtml(false) && !changeNoticesHtml(false) && !siteNoticesHtml(false) && !reminderNoticesHtml(false) && !signoffNoticesHtml(false);
@@ -5324,13 +5374,61 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
     var waiting = list.filter(function (w) { return w.status === 'submitted'; });
     var recent = list.filter(function (w) { return w.status !== 'submitted'; }).slice(0, 3);
     var rows = waiting.concat(recent);
-    $('svDetWeeks').innerHTML = rows.map(function (w) { return weekRowHtml(w, c); }).join('') || '<p class="note">No weeks yet.</p>';
+    /* the weeks to sign come first whatever their date, so each group says what it is */
+    $('svDetWeeks').innerHTML = (waiting.length ? '<div class="wk-month">Waiting for you</div>' + waiting.map(function (w) { return weekRowHtml(w, c); }).join('') : '') +
+      (recent.length ? (waiting.length ? '<div class="wk-month">Recent weeks</div>' : '') + recent.map(function (w) { return weekRowHtml(w, c); }).join('') : '') || '<p class="note">No weeks yet.</p>';
     $('svDetAllWeeks').hidden = list.length <= rows.length;
   }
-  function weekRowHtml(w, c) {
+  function weekRowHtml(w, c, who) {
     return '<button type="button" class="wk-row" data-week="' + w.weekStart + '" data-week-conn="' + c.id + '"><div class="row-main"><div class="row-title">' + esc(weekLabel(w.weekStart)) + '</div>' +
-      '<div class="row-sub">' + (w.entryCount ? plural(w.entryCount, 'entry') + ' · ' + hrs(w.totalMinutes) + ' h' : 'No entries') + '</div></div>' + statusPill(w, c.role) + CHEV_R + '</button>';
+      '<div class="row-sub">' + (who ? esc(who) + ' · ' : '') + (w.entryCount ? plural(w.entryCount, 'entry') + ' · ' + hrs(w.totalMinutes) + ' h' : 'No entries') + '</div></div>' + statusPill(w, c.role) + CHEV_R + '</button>';
   }
+
+  /* --- the dashboard: the weeks of every supervisor in one list. A week is listed once it is ready to
+     submit or has gone to the supervisor; the week in progress is on the This week panel --- */
+  var DASH_WEEKS = 4, dashWeeksAll = false;
+  function dashWeekRows() {
+    var rows = [];
+    conns.filter(function (c) { return c.role === 'supervisee' && accepted(c); }).forEach(function (c) {
+      weeksOf(c.id).forEach(function (w) {
+        var mine = w.status === 'returned' || w.status === 'reopened' || (w.status === 'open' && w.closed && w.entryCount > 0);
+        if (w.status === 'open' && !mine) return;
+        rows.push({ start: w.weekStart, mine: mine, html: weekRowHtml(w, c, personLabel(c.supervisor)) });
+      });
+    });
+    /* weeks sent for sign-off by email: the latest request for a week says where it stands */
+    var latest = {};
+    so.list.forEach(function (r) {
+      (r.weeks || []).forEach(function (w) {
+        var k = r.supervisorRecordId + '|' + w.weekStart;
+        if (!latest[k] || latest[k].r.createdAt < r.createdAt) latest[k] = { r: r, w: w };
+      });
+    });
+    Object.keys(latest).forEach(function (k) {
+      var r = latest[k].r, w = latest[k].w;
+      if (!(w.decision === 'approved' || w.decision === 'declined' || (w.decision === 'pending' && signoffLive(r)))) return;
+      rows.push({ start: w.weekStart, mine: w.decision === 'declined', html: '<button type="button" class="wk-row" data-so-one="' + r.id + '"><div class="row-main"><div class="row-title">' + esc(weekLabel(w.weekStart)) + '</div>' +
+        '<div class="row-sub">' + esc((r.signer && r.signer.name) || r.signerName) + ' (by email) · ' + plural(w.entryCount, 'entry') + ' · ' + hrs(w.totalMinutes) + ' h</div></div>' + weekPill(w, r) + CHEV_R + '</button>' });
+    });
+    rows.sort(function (x, y) { return x.start < y.start ? 1 : x.start > y.start ? -1 : 0; });
+    return rows;
+  }
+  function renderDashWeeks() {
+    var rows = dashWeekRows(), mine = rows.filter(function (x) { return x.mine; }), rest = rows.filter(function (x) { return !x.mine; });
+    $('panel-wklogs').hidden = !rows.length;
+    if (!rows.length) { $('dashWeeks').innerHTML = ''; return; }
+    var shown = dashWeeksAll ? rest : rest.slice(0, DASH_WEEKS);
+    $('dashWeeks').innerHTML = (mine.length ? '<div class="wk-month">Waiting for you</div>' + mine.map(function (x) { return x.html; }).join('') : '') +
+      (shown.length ? (mine.length ? '<div class="wk-month">Recent weeks</div>' : '') + shown.map(function (x) { return x.html; }).join('') : '');
+    $('dashWeeksMore').hidden = rest.length <= DASH_WEEKS;
+    $('dashWeeksMore').textContent = dashWeeksAll ? 'Show fewer' : 'Show all';
+  }
+  $('dashWeeksMore').addEventListener('click', function () { dashWeeksAll = !dashWeeksAll; renderDashWeeks(); });
+  $('dashWeeks').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-week],[data-so-one]'); if (!b) return;
+    if (b.dataset.soOne) { openSignoffOne(b.dataset.soOne); return; }
+    var c = connById(b.dataset.weekConn); if (c) openWeek(c, b.dataset.week);
+  });
   $('svDetWeeks').addEventListener('click', function (ev) { var b = ev.target.closest('[data-week]'); if (!b) return; var c = connById(b.dataset.weekConn); if (c) openWeek(c, b.dataset.week); });
   $('svDetAllWeeks').addEventListener('click', function () { if (det.conn) openWeeks(det.conn); });
 
@@ -7962,6 +8060,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
   }
   $('logChangeSend').addEventListener('click', function () {
     var ask = formChange(); if (!ask) return;
+    if (ask.kind === 'add' && tabWarning(this, 'send')) return;
     var out = $('logChangeStatus'), btn = this, who = ask.lock.who, byEmail = !!ask.lock.outside;
     /* weeks under a connection start on its day; weeks on a card with no connection run Monday to Sunday */
     var startDow = byEmail ? 1 : ask.lock.conn.weekStartDow;
