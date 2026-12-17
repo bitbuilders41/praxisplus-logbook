@@ -313,6 +313,8 @@ td:last-child{font-weight:600}
 .log-mode button{flex:1}
 /* the two forms are laid out like the sheet body they sit in */
 #logOne,#logMulti{display:flex;flex-direction:column;gap:14px}
+/* the boxes of a long form sit in one block. On a phone they follow each other; on a computer the block is laid out in columns, so less of the form is below the screen */
+.form-cols{display:flex;flex-direction:column;gap:14px;min-width:0}
 #msRows{display:flex;flex-direction:column;gap:10px}
 #msRows:empty{display:none}
 .ms-count{padding-bottom:12px}
@@ -743,8 +745,40 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
   .sheet-body{border-top:0;border-radius:0 0 16px 16px;padding-bottom:24px}
   #sheet-account,#sheet-setup{background:var(--bg)}
 }
+@media (min-width:840px){
+  /* pop-ups, the account screens and set-up get more room once the window is wide enough for it, full screen or not */
+  .sheet-top,.sheet-body{max-width:760px;padding-left:32px;padding-right:32px}
+  .acct-hero{padding:44px 0 14px}
+  .acct-hero .mark{width:68px;height:68px;border-radius:19px}
+  .acct-hero .mark svg{width:36px;height:36px}
+  .acct-hero h3{font-size:27px}
+  #acct-welcome{padding-bottom:44px}
+  #acct-welcome .primary,#acct-welcome .secondary{width:100%;max-width:420px;align-self:center}
+  #acct-signin,#acct-confirm,#acct-forgot,#acct-reset{width:100%;max-width:460px;margin-inline:auto;padding:12px 0 24px}
+  /* creating an account: the form on the left, the note for someone who already has one on the right */
+  #acct-create{display:grid;grid-template-columns:minmax(0,1fr) 290px;column-gap:32px;row-gap:14px;align-items:start;padding:12px 0 24px}
+  #acct-create>*{grid-column:1}
+  #acct-create>#crHave{grid-column:2;grid-row:1/span 6;margin-top:0}
+}
+@media (min-width:1000px){
+  /* Log hours and set-up in two columns. A column starts at a fixed box (.col2), so nothing moves to another column while the form is filled in */
+  #sheet-log .sheet-top,#sheet-log .sheet-body,#sheet-setup .sheet-top,#sheet-setup .sheet-body{max-width:980px}
+  .form-cols{display:block;column-count:2;column-gap:28px;margin-bottom:-14px}
+  .form-cols>*{break-inside:avoid;margin-bottom:14px}
+  .form-cols>.col2{break-before:column}
+  /* a pop-up starts higher on a computer, which leaves more of the window for it */
+  .sheet{padding-top:20px;padding-bottom:20px}
+  .sheet-top{top:-20px}
+}
 @media (min-width:1100px){
   body{padding-bottom:28px}
+  /* Log hours in three columns when the window has the room: type, then time and date, then the rest */
+  #sheet-log .sheet-top,#sheet-log .sheet-body{max-width:1200px}
+  #logOne .form-cols{column-count:3}
+  #logOne .form-cols>.col2{break-before:auto}
+  #logOne .form-cols>.col3{break-before:column}
+  #logOne #durPresets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  #logOne #durPresets .chip{padding:0 2px;min-width:0;justify-content:center;text-align:center}
   /* the bar across the top: name, role, pages, Log hours, date, account */
   .top{height:64px;background:none;pointer-events:none;padding-left:28px;padding-right:28px}
   .top>*{pointer-events:auto}
@@ -763,19 +797,6 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
   /* the role control keeps one width, so the pages start at the same place whichever role is in use */
   .role-btn{height:38px;width:204px;justify-content:space-between;padding:0 10px 0 14px}
   .top.has-role~.bar-nav .bar-in{padding-left:404px}
-  /* pop-ups, the account screens and set-up get more room on a computer */
-  .sheet-top,.sheet-body{max-width:760px;padding-left:32px;padding-right:32px}
-  .acct-hero{padding:44px 0 14px}
-  .acct-hero .mark{width:68px;height:68px;border-radius:19px}
-  .acct-hero .mark svg{width:36px;height:36px}
-  .acct-hero h3{font-size:27px}
-  #acct-welcome{padding-bottom:44px}
-  #acct-welcome .primary,#acct-welcome .secondary{width:100%;max-width:420px;align-self:center}
-  #acct-signin,#acct-confirm,#acct-forgot,#acct-reset{width:100%;max-width:460px;margin-inline:auto;padding:12px 0 24px}
-  /* creating an account: the form on the left, the note for someone who already has one on the right */
-  #acct-create{display:grid;grid-template-columns:minmax(0,1fr) 290px;column-gap:32px;row-gap:14px;align-items:start;padding:12px 0 24px}
-  #acct-create>*{grid-column:1}
-  #acct-create>#crHave{grid-column:2;grid-row:1/span 6;margin-top:0}
   /* the page: the whole width, three columns */
   .view{max-width:1860px;padding:20px 28px 24px}
   .view.three:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -1197,6 +1218,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
       <button type="button" data-mode="week" aria-pressed="false">A week</button>
     </div>
     <div id="logOne">
+    <div class="form-cols">
     <fieldset class="f"><legend>Type of hours</legend>
       <div class="group" id="catList" role="radiogroup"></div>
       <div class="other-box" id="otherBox" hidden>
@@ -1207,7 +1229,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
     <fieldset class="f" id="subField"><legend>Subcategory</legend>
       <div class="group fields"><select id="subSelect" aria-label="Subcategory"></select></div>
     </fieldset>
-    <fieldset class="f"><legend>Duration</legend>
+    <fieldset class="f col3"><legend>Duration</legend>
       <div class="group">
         <div class="dur">
           <button class="step" id="durMinus" aria-label="Less time">&minus;</button>
@@ -1217,7 +1239,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
         <div class="chips" id="durPresets"></div>
       </div>
     </fieldset>
-    <fieldset class="f"><legend>Date</legend>
+    <fieldset class="f col2"><legend>Date</legend>
       <div class="group fields">
         <div class="chips" id="dateQuick" style="padding-top:0"></div>
         <input type="date" id="dateInput" data-req aria-label="Session date">
@@ -1226,7 +1248,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
         <p class="fine" id="addDateHint" style="margin-top:6px">Saves this same entry on every date you add, for example the same session each week.</p>
       </div>
     </fieldset>
-    <fieldset class="f"><legend>Format</legend><div class="group fields"><div class="chips" id="modList" style="padding:0"></div></div></fieldset>
+    <fieldset class="f col3"><legend>Format</legend><div class="group fields"><div class="chips" id="modList" style="padding:0"></div></div></fieldset>
     <fieldset class="f" id="supField"><legend>Supervisor</legend>
       <div class="group fields stack-fields">
         <select id="supSelect" aria-label="Supervisor"></select>
@@ -1248,6 +1270,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
         <textarea id="noteInput" placeholder="Note" maxlength="300"></textarea>
       </div>
     </fieldset>
+    </div>
     <!-- the week is locked under a supervisor: what is in the form is sent to them to approve instead of saved -->
     <div id="logChangeBox" hidden>
       <p class="notice" id="logChangeLead"></p>
@@ -1434,6 +1457,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
   <div class="sheet-top wrap"><span><button class="link" id="suCancel" hidden>Cancel</button><button class="link" id="suSignOut" hidden>Sign out</button></span><h2 id="setupTitle">Set up your logbook</h2><span></span></div>
   <div class="sheet-body wrap">
     <p class="fine" id="suIntro">A minute of setup so everything is attributed correctly. All of this can be changed later in Settings.</p>
+    <div class="form-cols">
     <fieldset class="f"><legend>You</legend>
       <div class="group fields stack-fields">
         <input type="text" id="suName" data-req placeholder="Your name" maxlength="60" autocomplete="name">
@@ -1442,7 +1466,19 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
         <label class="switch" id="suRoleCeRow"><span>I track my continuing education</span><input type="checkbox" id="suRoleCe"><i class="sw-ctl"></i></label>
       </div>
     </fieldset>
-    <div id="suLogFields">
+    <fieldset class="f" id="suSupFields" hidden><legend>Your own credentials, as a supervisor</legend>
+      <div class="group fields stack-fields">
+        <input type="text" id="suCred" data-req placeholder="Your credentials, for example LPC-S" maxlength="120" autocomplete="off">
+        <input type="text" id="suLicense" data-req placeholder="Your license number" maxlength="60" autocomplete="off">
+        <p class="fine">These are your own, not your supervisor's. They are shown to the supervisees you connect with. The license number is shown as you entered it. Praxis Plus does not verify it.</p>
+      </div>
+    </fieldset>
+    <fieldset class="f" id="suCeFields" hidden><legend>Your continuing education</legend>
+      <div class="group fields stack-fields">
+        <p class="fine">After this you say what you are renewing, a license or a certification, and what it asks for. Courses and their certificates are added as you complete them.</p>
+      </div>
+    </fieldset>
+    <div id="suLogFields" class="col2">
       <fieldset class="f"><legend>Your logbook</legend>
         <div class="group fields stack-fields">
           <input type="text" id="suProgram" placeholder="University program or practicum site" maxlength="80">
@@ -1459,18 +1495,7 @@ input[data-req][data-req],textarea[data-req][data-req]{background-image:url("dat
         </div>
       </fieldset>
     </div>
-    <fieldset class="f" id="suSupFields" hidden><legend>Your own credentials, as a supervisor</legend>
-      <div class="group fields stack-fields">
-        <input type="text" id="suCred" data-req placeholder="Your credentials, for example LPC-S" maxlength="120" autocomplete="off">
-        <input type="text" id="suLicense" data-req placeholder="Your license number" maxlength="60" autocomplete="off">
-        <p class="fine">These are your own, not your supervisor's. They are shown to the supervisees you connect with. The license number is shown as you entered it. Praxis Plus does not verify it.</p>
-      </div>
-    </fieldset>
-    <fieldset class="f" id="suCeFields" hidden><legend>Your continuing education</legend>
-      <div class="group fields stack-fields">
-        <p class="fine">After this you say what you are renewing, a license or a certification, and what it asks for. Courses and their certificates are added as you complete them.</p>
-      </div>
-    </fieldset>
+    </div>
     <button class="primary" id="suStart">Save and start</button>
     <p class="fine" id="suStatus" style="text-align:center"></p>
   </div>
